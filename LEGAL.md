@@ -63,9 +63,11 @@ El semáforo arranca vacío: cada partido define sus categorías.
 
 ## Inteligencia artificial externa
 
-El escáner de padrones lee por defecto en tu computadora, y por ahora es la única opción. Si más adelante elegís usar una IA
-externa, los datos del padrón pasan por esa empresa, con tu cuenta y bajo sus términos, y algunos planes gratuitos entrenan
-con lo que reciben. Ningún padrón pasa por una cuenta o un servidor del proyecto.
+El lector de padrones lee en tu computadora. Desde la terminal, y solo si lo pedís con tu propia clave y aceptás enviar, manda
+las páginas al servicio de inteligencia artificial que elijas. Los datos del padrón pasan entonces por esa empresa, con tu cuenta
+y bajo sus términos, y algunos planes gratuitos entrenan con lo que reciben. Lo explica
+[Con tu propia IA](https://github.com/bafif/urna-abierta-padrones/blob/main/docs/ia-propia.md). Ningún padrón pasa por una cuenta
+o un servidor del proyecto.
 
 ## Terceros
 

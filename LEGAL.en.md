@@ -64,9 +64,11 @@ The traffic light starts empty: each party defines its categories.
 
 ## External artificial intelligence
 
-The roll scanner reads on your computer by default, and for now that is the only option. If you later choose an external
-AI, the data of the roll goes through that company, with your account and under its terms, and some free plans train on
-what they receive. No roll goes through an account or a server of the project.
+The roll reader reads on your computer. From the terminal, and only if you ask for it with your own key and agree to send, it
+sends the pages to the artificial intelligence service you choose. The data of the roll then goes through that company, with your
+account and under its terms, and some free plans train on what they receive.
+[Your own AI](https://github.com/bafif/urna-abierta-padrones/blob/main/docs/own-ai.md) explains it. No roll goes through an account
+or a server of the project.
 
 ## Third parties
 
