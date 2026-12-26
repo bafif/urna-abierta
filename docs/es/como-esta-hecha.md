@@ -132,9 +132,9 @@ Las fuentes viajan con la app, porque tiene que funcionar sin señal, y todas ti
 ## Sin señal y sincronización
 
 Todo se guarda primero en el teléfono, y la pantalla responde sin esperar a la red. Con señal, «Preparar mesa» baja el
-padrón de esa mesa, sin domicilios y con un identificador al azar para cada persona, nunca su documento. Si después el
-padrón cambia, el teléfono lo vuelve a bajar solo cuando tiene señal, y lo tachado sigue. Cada acción es una operación con un
-identificador propio, y repetir un envío no duplica nada.
+padrón de esa mesa, sin domicilios y con un identificador al azar para cada persona. El documento va entero en una elección de
+facultad y con sus últimos 3 números en las demás. Si después el padrón cambia, el teléfono lo vuelve a bajar solo cuando tiene
+señal, y lo tachado sigue. Cada acción es una operación con un identificador propio, y repetir un envío no duplica nada.
 
 | Dato | Regla |
 |---|---|

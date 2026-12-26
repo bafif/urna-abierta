@@ -133,9 +133,10 @@ Fonts travel with the app, because it has to work without signal, and all of the
 ## Without signal, and sync
 
 Everything is saved on the phone first, and the screen responds without waiting for the network. With signal, “Prepare
-table” downloads the roll of that table, without addresses, and with a random identifier for each person, never their
-document. If the roll changes afterwards, the phone downloads it again by itself when it has signal, and what was crossed out
-stays. Each action is an operation with its own identifier, and sending it again duplicates nothing.
+table” downloads the roll of that table, without addresses, and with a random identifier for each person. The document goes in full
+in a university election, and with its last 3 digits in the others. If the roll changes afterwards, the phone downloads it
+again by itself when it has signal, and what was crossed out stays. Each action is an operation with its own identifier, and
+sending it again duplicates nothing.
 
 | Data | Rule |
 |---|---|
