@@ -27,12 +27,12 @@ watcher app, in three different themes"></p>
 - **Clear to someone who never opened it.** One question per screen, one main button and a plan that says what comes
   next. Each person sees only their work, in the theme and language they choose.
 - **Designed not to pay for a server.** It aims at free tiers: with 1 GB of memory and a quarter of a processor, it
-  handled 200 tables in a [lab test](docs/en/stage-4-results.md).
+  handled 200 tables in a [lab test](docs/en/testing.md#the-server-with-1-gb).
 - **Reads your rolls.** An Excel or CSV spreadsheet uploads directly. A scanned PDF goes first through the
   [roll reader](https://github.com/bafif/urna-abierta-padrones), which reads it on your computer without sending it to
   anyone.
-- **With Argentine law in mind.** Permissions per task, a log nobody can change and tools to handle people's requests
-  and erase the data at the end. Complying with the law is still up to the party.
+- **With Argentine law in mind.** Permissions per task, a log that cannot be changed from the app and tools to handle
+  people's requests and erase the data at the end. Complying with the law is still up to the party.
 
 ## Who does what
 
@@ -83,29 +83,38 @@ It is in development and has not been used in a real election yet.
 - **Tested:** a whole election, end to end, on Android Chrome and on WebKit against the real server; an Android phone
   in an emulator, without signal, restarted and out of space; the server within the limits of a free tier; and the
   installation over SSH on Alpine and on Ubuntu, with backups, updates, restoring on another server and rebooting.
-- **Not tested yet:** creating servers on the real clouds (tested against simulations of their APIs), the certificate
-  for an IP, the pasted text end to end on Alpine, installing on other Linux distributions, the installer on real Windows and macOS (every change
-  builds and starts it in continuous integration), a real iPhone and the drill with people. The details are in
-  [What was tested, and what is left](docs/en/stage-4-results.md).
+- **Not tested yet:** a real cloud (tested against simulations), a real iPhone, a real Windows and a real Mac, and the
+  drill with people. The details are in [What was tested](docs/en/testing.md#what-is-left-to-test).
+- **What comes next** is, in order, in the [roadmap](ROADMAP.en.md).
 
 ## More documentation
 
+**Using it**
+
 - [Installation](docs/en/installation.md): the installer, each option, loading the roll and which server to choose.
-- [Creating a server](docs/en/servers.md): Oracle, AWS and Google step by step, backups, updating and restoring.
+- [Creating a server](docs/en/servers.md): Oracle, AWS and Google step by step, or by hand on any other.
 - [Your first election](docs/en/first-election.md): from installing to erasing the data, and what to do when something
   fails.
 - [Drill](docs/en/drill.md): what to test with real people before an election.
+- [Your own theme](docs/en/themes.md): your party's colors, as long as they can be read.
+
+**Looking after it**
+
+- [Maintaining the server](docs/en/maintenance.md): backups, updating, restoring and closing everything at the end.
 - [Personal data](docs/en/personal-data.md): what the law asks, how to register the database and how to handle each
   request.
 - [Legal information](LEGAL.en.md): license, responsibilities and personal data.
-- [Your own theme](docs/en/themes.md): your party's colors, as long as they can be read.
 - [Verify the download](docs/en/verify-download.md): the installer's SHA-256 and attestation.
+- [Security](SECURITY.en.md): how to report a flaw, privately.
+
+**Inside**
+
+- [How it is made](docs/en/architecture.md): architecture, sync, permissions and roll format.
+- [What was tested](docs/en/testing.md): the measurements and what is left to test.
+- [Roadmap](ROADMAP.en.md): what comes next, for the app and for the reader.
 - [Testing on a phone](docs/en/phone-tests.md): Android on an emulator, and the pending iPhone test.
-- [Technical plan](docs/en/technical-plan.md): architecture, sync, permissions, roll format and stages.
-- [What was tested, and what is left](docs/en/stage-4-results.md), with the [initial risks](docs/en/stage-1-results.md).
 - [Releasing a version](docs/en/releasing.md): what GitHub Actions does with each version.
 - [How to contribute](CONTRIBUTING.en.md): the tests, the languages and how the work is done.
-- [Security](SECURITY.en.md): how to report a flaw, privately.
 - [Roll reader](https://github.com/bafif/urna-abierta-padrones): the repository that converts rolls to the open format.
 
 ## Author

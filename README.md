@@ -27,12 +27,13 @@ fiscales, en tres temas distintos"></p>
 - **La entiende quien nunca la abrió.** Una pregunta por pantalla, un botón principal y un plan que dice qué sigue. Cada
   persona ve solo su trabajo, en el tema y el idioma que elija.
 - **Pensada para no pagar servidor.** Apunta a los planes gratuitos: con 1 GB de memoria y un cuarto de procesador,
-  anduvo con 200 mesas en una [prueba de laboratorio](docs/es/resultados-etapa-4.md).
+  anduvo con 200 mesas en una [prueba de laboratorio](docs/es/pruebas.md#el-servidor-con-1-gb).
 - **Lee tus padrones.** Una planilla de Excel o CSV se sube directo. Un PDF escaneado pasa antes por el
   [lector de padrones](https://github.com/bafif/urna-abierta-padrones), que lo lee en tu computadora sin mandarlo a
   nadie.
-- **Con la ley argentina en mente.** Permisos por tarea, un registro que nadie puede cambiar y herramientas para atender
-  los pedidos de las personas y borrar los datos al terminar. Cumplir la ley sigue siendo responsabilidad del partido.
+- **Con la ley argentina en mente.** Permisos por tarea, un registro que no se puede cambiar desde la app y herramientas
+  para atender los pedidos de las personas y borrar los datos al terminar. Cumplir la ley sigue siendo responsabilidad
+  del partido.
 
 ## Quién hace qué
 
@@ -83,28 +84,36 @@ Está en desarrollo y todavía no se usó en una elección real.
 - **Probado:** una elección entera, de punta a punta, en Chrome de Android y en WebKit contra el servidor real; un
   Android en un emulador, sin señal, reiniciado y sin espacio; el servidor con los límites de un plan gratuito; y la
   instalación por SSH en Alpine y en Ubuntu, con copias, actualizaciones, restaurar en otro servidor y reiniciar.
-- **Sin probar todavía:** crear servidores en las nubes reales (se probó contra simulaciones de sus API), el
-  certificado para una IP, el texto pegado de punta a punta en Alpine, la instalación en otros Linux, el instalador en Windows y macOS de verdad
-  (en cada cambio se arma y se arranca en la integración continua), un iPhone real y el simulacro con personas. El
-  detalle está en [Qué se probó, y qué falta](docs/es/resultados-etapa-4.md).
+- **Sin probar todavía:** una nube real (se probó contra simulaciones), un iPhone, un Windows y una Mac de verdad, y
+  el simulacro con personas. El detalle está en [Qué se probó](docs/es/pruebas.md#lo-que-falta-probar).
+- **Lo que viene:** está en orden en la [hoja de ruta](ROADMAP.md).
 
 ## Más documentación
 
+**Usarla**
+
 - [Instalación](docs/es/instalacion.md): el instalador, cada opción, cargar el padrón y qué servidor elegir.
-- [Crear un servidor](docs/es/servidores.md): Oracle, AWS y Google paso a paso, las copias, actualizar y restaurar.
+- [Crear un servidor](docs/es/servidores.md): Oracle, AWS y Google paso a paso, o a mano en cualquier otro.
 - [Tu primera elección](docs/es/primera-eleccion.md): de la instalación a borrar los datos, y qué hacer si algo falla.
 - [Simulacro](docs/es/simulacro.md): qué probar con personas de verdad antes de una elección.
+- [Tu propio tema](docs/es/temas.md): los colores de tu partido, siempre que se puedan leer.
+
+**Cuidarla**
+
+- [Mantener el servidor](docs/es/mantenimiento.md): las copias, actualizar, restaurar y cerrar todo al terminar.
 - [Datos personales](docs/es/datos-personales.md): qué pide la ley, cómo inscribir la base y cómo atender cada pedido.
 - [Información legal](LEGAL.md): licencia, responsabilidades y datos personales.
-- [Tu propio tema](docs/es/temas.md): los colores de tu partido, siempre que se puedan leer.
 - [Comprobar la descarga](docs/es/comprobar-descarga.md): el SHA-256 y la atestación del instalador.
+- [Seguridad](SECURITY.md): cómo avisar de una falla, en privado.
+
+**Por dentro**
+
+- [Cómo está hecha](docs/es/como-esta-hecha.md): arquitectura, sincronización, permisos y formato de padrón.
+- [Qué se probó](docs/es/pruebas.md): las mediciones y lo que falta probar.
+- [Hoja de ruta](ROADMAP.md): lo que viene, para la app y para el lector.
 - [Prueba en un teléfono](docs/es/pruebas-en-telefonos.md): Android en un emulador, y la prueba pendiente en iPhone.
-- [Plan técnico](docs/es/plan-tecnico.md): arquitectura, sincronización, permisos, formato de padrón y etapas.
-- [Qué se probó, y qué falta](docs/es/resultados-etapa-4.md), con los
-  [riesgos iniciales](docs/es/resultados-etapa-1.md).
 - [Publicar una versión](docs/es/publicar.md): qué hace GitHub Actions con cada versión.
 - [Cómo contribuir](CONTRIBUTING.md): las pruebas, los idiomas y cómo se trabaja.
-- [Seguridad](SECURITY.md): cómo avisar de una falla, en privado.
 - [Lector de padrones](https://github.com/bafif/urna-abierta-padrones): el repo que convierte padrones al formato
   abierto.
 

@@ -1,8 +1,11 @@
-# Plan técnico
+# Cómo está hecha
 
-[English](../en/technical-plan.md) · [Volver al README](../../README.md)
+[English](../en/architecture.md) · [Volver al README](../../README.md)
 
-## Stack
+Acá están las piezas de la app, y por qué cada una es como es. Con qué se probó está en [Qué se probó](pruebas.md), y lo que viene, en la
+[hoja de ruta](../../ROADMAP.md).
+
+## Las piezas
 
 | Pieza | Elección |
 |---|---|
@@ -10,12 +13,12 @@
 | Datos en el teléfono | IndexedDB con Dexie |
 | Servidor | TypeScript en Node, con Fastify |
 | Base de datos | Postgres, con esquema SQL versionado |
-| Fotos de actas | Disco del servidor, o un almacenamiento compatible con S3, adonde llegan cifradas (ver [servidores](servidores.md)) |
+| Fotos de actas | Disco del servidor, o un almacenamiento compatible con S3, adonde llegan cifradas (ver [mantener el servidor](mantenimiento.md#fotos-y-copias-en-un-almacenamiento-s3)) |
 | Instalación | Un pod de Podman sin root con app, Postgres y Caddy (TLS automático), que un script deja andando en Debian, Ubuntu, Kali, Fedora, Arch, Alpine u openSUSE, con systemd u OpenRC |
-| Instalador | Un solo ejecutable para Windows, macOS y Linux, publicado en GitHub Releases. Es Node con sus archivos adentro: abre sus pantallas en el navegador, comparte los temas con la app, y se pudo probar de punta a punta |
-| Escáner | Lector de padrones en Python para los PDF escaneados, que corre en la computadora con reconocimiento de texto local |
+| Instalador | Un solo ejecutable para Windows, macOS y Linux, publicado en GitHub Releases. Es Node con sus archivos adentro: abre sus pantallas en el navegador y comparte los temas con la app |
+| Lector de padrones | En Python, para los PDF escaneados: corre en la computadora con reconocimiento de texto local |
 
-Elegí una PWA para no depender de tiendas ni de una cuenta central: cada partido la sirve desde su propio dominio y el
+Elegí una PWA para no depender de tiendas ni de una cuenta central: cada partido la sirve desde su propio servidor y el
 fiscal entra con un link o un QR. Si un teléfono la trata mal, se empaqueta con Capacitor sin reescribirla: en Android es
 barato, y en iPhone exige una Mac y una cuenta paga de desarrollador.
 
@@ -38,8 +41,8 @@ enlaza a las páginas oficiales.
 - **La IP tiene que ser fija:** IP reservada en Oracle, Elastic IP en AWS, IP estática en Google. El teléfono guarda sus datos
   asociados a esa dirección: si cambia, cada fiscal vuelve a preparar la mesa con el link nuevo y lo que no había enviado
   queda inaccesible. Por eso, mudarse de servidor durante la votación no es una opción.
-- **Los backups salen cifrados y fuera de la cuenta**, con una clave que tiene solo el partido, porque una cuenta gratuita
-  se puede cerrar.
+- **Las copias de seguridad salen cifradas**, con una llave que tiene solo el partido, y pueden ir también a un almacenamiento de otra
+  empresa, porque una cuenta gratuita se puede cerrar.
 - **El servidor es de temporada:** se crea unas semanas antes y se borra después de purgar los datos.
 - **Datos y ley:** los servidores gratuitos suelen estar fuera de Argentina. La guía avisa, y decidir corre por cuenta del
   partido.
@@ -52,13 +55,13 @@ anterior, sin llave pública, sigue cifrando con gpg y la llave de su `.env`, y 
 
 ## Instalación y landing
 
-La landing es una página estática que presenta la app y enlaza a un release de GitHub, con un instalador de escritorio para
-Windows, macOS y Linux. No hay una versión alojada por el proyecto: alojaría los datos de los partidos, y yo pasaría a ser
-encargado del tratamiento.
+La landing es una página estática, sin analíticas, formularios ni cookies, que presenta la app y enlaza a un release de GitHub, con un
+instalador de escritorio para Windows, macOS y Linux. No hay una versión alojada por el proyecto: alojaría los datos de los partidos, y yo
+pasaría a ser encargado del tratamiento.
 
 El instalador pide todo lo técnico una sola vez, para que la app arranque directamente con el partido:
 
-1. **Dónde va a vivir.** Cuatro opciones, y todas tienen que funcionar:
+1. **Dónde va a vivir.** Hay cuatro opciones:
 
    | Opción | Qué hace | Para quién |
    |---|---|---|
@@ -66,6 +69,8 @@ El instalador pide todo lo técnico una sola vez, para que la app arranque direc
    | Ya tengo un servidor | Entra por SSH a una dirección y una llave | Quien ya tiene uno, en cualquier proveedor |
    | Pegar un texto | Da un bloque para pegar en el campo de inicio al crear el servidor | Quien no quiere darle una credencial al instalador |
    | Probar en esta computadora | Levanta todo localmente | Quien quiere mirarla antes de decidir |
+
+   Si va a un servidor, pregunta también dónde quedan las copias: solo ahí o además en un almacenamiento S3, que prueba antes de seguir.
 
 2. **Cómo leer los padrones.** En esa computadora, que es lo recomendado; con su propia IA, pegando su clave (todavía no está disponible);
    o después.
@@ -83,7 +88,7 @@ Mi nombre puede figurar en una firma. Lo que no puede salir es mi dirección ni 
 | Sistema | Qué se publica | Qué ve quien instala |
 |---|---|---|
 | Windows | Sin firmar. Cuando haya un release, se pide la firma gratuita de SignPath Foundation, cuyo certificado va a nombre de la fundación y no lleva datos míos | SmartScreen avisa hasta que haya firma: «Más información» y «Ejecutar de todas formas» |
-| macOS | En un `.zip`, que conserva el permiso de ejecutarlo. Firma ad-hoc, que no identifica a nadie. Si hace falta evitar el aviso: Developer ID y notarización, por USD 99 al año | macOS lo bloquea la primera vez: Ajustes, Privacidad y seguridad, «Abrir igual» |
+| macOS | En un `.zip`, que conserva el permiso de ejecutarlo. Firma ad-hoc, que no identifica a nadie: evitar el aviso exige una cuenta paga de desarrollador | macOS lo bloquea la primera vez: Ajustes, Privacidad y seguridad, «Abrir igual» |
 | Linux | Un ejecutable en un `.tar.gz`, que conserva el permiso de ejecutarlo | Sin aviso |
 
 Descarto el certificado de código abierto de Certum, porque publica la ciudad y la provincia, y Microsoft Artifact Signing, que
@@ -201,7 +206,7 @@ puede ver.
 ## Formato de padrón
 
 Un archivo `.padron` es un ZIP con `manifest.json`, `units.jsonl` (la jerarquía) y `electors.jsonl` (una persona por línea).
-La especificación se publica en el repo del escáner, con licencia CC0.
+La especificación se publica en el repo del lector ([formato de padrón](https://github.com/bafif/urna-abierta-padrones/blob/main/docs/formato-padron.md)), con licencia CC0.
 
 - Solo `id` y `full_name` son obligatorios, y `table` es opcional: los padrones reales llegan sin mesas asignadas.
 - Lo que el padrón trae pero no cambia quién puede votar va en `extra`, y no se le muestra al fiscal.
@@ -218,29 +223,9 @@ que prefiere es español, inglés si no. Siempre hay un selector a la vista, y l
 
 ## Licencia
 
-- App y escáner: `AGPL-3.0-or-later`.
+- App y lector de padrones: `AGPL-3.0-or-later`.
 - Especificación del formato: `CC0-1.0`.
 - Contribuciones: DCO, sin CLA.
 - `LEGAL.md`, con un aviso de responsabilidad en castellano además del texto oficial en inglés. Un abogado lo revisa antes
   de que la app se use en una elección real. Esa revisión no frena el desarrollo, las pruebas ni la publicación de versiones:
   hasta entonces, `LEGAL.md` dice que es un borrador.
-
-## Etapas
-
-1. **Prueba de riesgos:** emulador de Android, OCR sobre padrones reales y medición con 1 GB.
-2. **Núcleo:** diseño visual, que se aprueba antes de construir las pantallas; formato y validador, importación, mesas, login,
-   vista del fiscal y permisos básicos.
-3. **Jornada completa:** irregularidades, conteo diario de sobres, escrutinio con foto, panel del jefe, cronograma, varios días
-   y modo práctica.
-4. **Cumplimiento:** semáforo, permisos completos, auditoría, perfiles de seguridad, herramientas de la ley, purga,
-   instalador con sus cuatro opciones, backups y guías de servidor. Es también cuando se prueba un iPhone de verdad, porque ya hay
-   un servidor con HTTPS.
-5. **Simulacro** con personas reales y datos falsos, incluido restaurar un backup en otro servidor.
-6. **Landing:** un sitio estático, sin analíticas, formularios ni cookies, para publicitar la app y enlazar al instalador.
-
-Las etapas 1 a 4 y la 6 están hechas, salvo lo que todavía no se pudo probar, que está en
-[Lo que falta probar](resultados-etapa-4.md#lo-que-falta-probar). Falta la 5, el simulacro.
-
-## Mediciones
-
-Ver [resultados-etapa-1.md](resultados-etapa-1.md) y [resultados-etapa-4.md](resultados-etapa-4.md), que también lista lo que falta probar.

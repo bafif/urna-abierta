@@ -1,8 +1,11 @@
-# Technical plan
+# How it is made
 
-[Español](../es/plan-tecnico.md) · [Back to the README](../../README.en.md)
+[Español](../es/como-esta-hecha.md) · [Back to the README](../../README.en.md)
 
-## Stack
+These are the pieces of the app, and why each one is the way it is. What it was tested with is in [What was tested](testing.md), and what
+comes next, in the [roadmap](../../ROADMAP.en.md).
+
+## The pieces
 
 | Piece | Choice |
 |---|---|
@@ -10,12 +13,12 @@
 | Data on the phone | IndexedDB with Dexie |
 | Server | TypeScript on Node, with Fastify |
 | Database | Postgres, with a versioned SQL schema |
-| Tally sheet photos | Server disk, or S3-compatible storage, where they arrive encrypted (see [servers](servers.md)) |
+| Tally sheet photos | Server disk, or S3-compatible storage, where they arrive encrypted (see [maintaining the server](maintenance.md#photos-and-backups-in-s3-storage)) |
 | Installation | A rootless Podman pod with app, Postgres and Caddy (automatic TLS), which a script leaves running on Debian, Ubuntu, Kali, Fedora, Arch, Alpine or openSUSE, with systemd or OpenRC |
-| Installer | A single executable for Windows, macOS and Linux, published on GitHub Releases. It is Node with its files inside: it opens its screens in the browser, shares the themes with the app, and could be tested end to end |
-| Scanner | A roll reader in Python for scanned PDFs, which runs on the computer with local text recognition |
+| Installer | A single executable for Windows, macOS and Linux, published on GitHub Releases. It is Node with its files inside: it opens its screens in the browser and shares the themes with the app |
+| Roll reader | In Python, for scanned PDFs: it runs on the computer with local text recognition |
 
-I chose a PWA to avoid depending on app stores or a central account: each party serves it from its own domain, and poll
+I chose a PWA to avoid depending on app stores or a central account: each party serves it from its own server, and poll
 watchers join with a link or a QR code. If a phone treats it badly, it can be packaged with Capacitor without a rewrite: on
 Android that is cheap, and on iPhone it takes a Mac and a paid developer account.
 
@@ -39,7 +42,8 @@ links to the official pages.
 - **The IP must be fixed:** reserved IP on Oracle, Elastic IP on AWS, static IP on Google. The phone keeps its data tied to that
   address: if it changes, each poll watcher prepares the table again with the new link, and whatever had not been sent becomes
   unreachable. That is why moving to another server during the vote is not an option.
-- **Backups leave encrypted and outside the account**, with a key only the party holds, because a free account can close.
+- **Backups leave encrypted**, with a key only the party holds, and they can also go to storage at another company, because a free account
+  can close.
 - **The server is seasonal:** it is created a few weeks before and deleted after the data is purged.
 - **Data and the law:** free servers are usually outside Argentina. The guide warns about it, and deciding is up to the
   party.
@@ -52,13 +56,13 @@ no public key, keeps encrypting with gpg and the key in its `.env`, and its back
 
 ## Installation and landing page
 
-The landing page is a static page that presents the app and links to a GitHub release, with a desktop installer for Windows,
-macOS and Linux. There is no version hosted by the project: it would hold the data of the parties, and I would become a data
-processor.
+The landing page is a static page, with no analytics, forms or cookies, that presents the app and links to a GitHub release, with a desktop
+installer for Windows, macOS and Linux. There is no version hosted by the project: it would hold the data of the parties, and I would
+become a data processor.
 
 The installer asks for everything technical once, so that the app starts directly with the party:
 
-1. **Where it will live.** Four options, and all of them have to work:
+1. **Where it will live.** There are four options:
 
    | Option | What it does | For whom |
    |---|---|---|
@@ -66,6 +70,8 @@ The installer asks for everything technical once, so that the app starts directl
    | I already have a server | Connects over SSH with an address and a key | Whoever already has one, with any provider |
    | Paste a text | Gives a block to paste into the startup field when creating the server | Whoever prefers not to give the installer a credential |
    | Try it on this computer | Runs everything locally | Whoever wants to look at it before deciding |
+
+   If it goes on a server, it also asks where the backups stay: only there or in S3 storage too, which it tests before going on.
 
 2. **How to read rolls.** On that computer, which is recommended; with their own AI, pasting their key (not available yet); or
    later.
@@ -83,7 +89,7 @@ My name may appear in a signature. What must not get out is my address or anythi
 | System | What is published | What the person installing sees |
 |---|---|---|
 | Windows | Unsigned. Once there is a release, I apply for the free signature of SignPath Foundation, whose certificate is in the foundation's name and carries none of my data | SmartScreen warns until it is signed: “More info” and “Run anyway” |
-| macOS | In a `.zip`, which keeps the permission to run it. Ad-hoc signature, which identifies nobody. If the warning has to go: Developer ID and notarization, for USD 99 a year | macOS blocks it the first time: Settings, Privacy & Security, “Open Anyway” |
+| macOS | In a `.zip`, which keeps the permission to run it. Ad-hoc signature, which identifies nobody: avoiding the warning takes a paid developer account | macOS blocks it the first time: Settings, Privacy & Security, “Open Anyway” |
 | Linux | One executable in a `.tar.gz`, which keeps the permission to run it | No warning |
 
 I rule out the Certum open source certificate, because it publishes the city and province, and Microsoft Artifact Signing, which
@@ -204,7 +210,7 @@ fixed list; roles are editable combinations. The server checks every request and
 ## Roll format
 
 A `.padron` file is a ZIP with `manifest.json`, `units.jsonl` (the hierarchy) and `electors.jsonl` (one person per line). The
-specification is published in the scanner repository, under CC0.
+specification is published in the reader’s repository ([roll format](https://github.com/bafif/urna-abierta-padrones/blob/main/docs/padron-format.md)), under CC0.
 
 - Only `id` and `full_name` are required, and `table` is optional: real rolls arrive without tables assigned.
 - What a roll carries but does not change who may vote goes in `extra`, and poll watchers do not see it.
@@ -222,29 +228,9 @@ wins. The code is in English.
 
 ## License
 
-- App and scanner: `AGPL-3.0-or-later`.
+- App and roll reader: `AGPL-3.0-or-later`.
 - Format specification: `CC0-1.0`.
 - Contributions: DCO, no CLA.
 - `LEGAL.md`, with a liability notice in Spanish in addition to the official English text. A lawyer reviews it before
   the app is used in a real election. That review does not hold back development, testing or publishing releases: until then,
   `LEGAL.md` says it is a draft.
-
-## Stages
-
-1. **Risk test:** Android emulator, OCR on real rolls and measuring at 1 GB.
-2. **Core:** visual design, approved before building the screens; format and validator, import, tables, login, poll watcher
-   view and basic permissions.
-3. **Full election day:** irregularities, daily envelope count, count with photo, chief panel, schedule, several days and
-   practice mode.
-4. **Compliance:** traffic light, full permissions, audit, security profiles, legal tools, purge, installer with its four
-   options, backups and server guides. This is also when a real iPhone gets tested, because there is a
-   server with HTTPS by then.
-5. **Drill** with real people and invented data, including restoring a backup on another server.
-6. **Landing page:** a static site, with no analytics, forms or cookies, to promote the app and link to the installer.
-
-Stages 1 to 4 and 6 are done, except what could not be tested yet, which is in
-[What is left to test](stage-4-results.md#what-is-left-to-test). Stage 5, the drill, is still to come.
-
-## Measurements
-
-See [stage-1-results.md](stage-1-results.md) and [stage-4-results.md](stage-4-results.md), which also lists what is left to test.
