@@ -143,7 +143,7 @@ En otros Linux, el sistema se actualiza como siempre en ese Linux.
 Primero subí la copia al servidor. Desde tu computadora, en la carpeta donde la bajaste y con la llave SSH del servidor:
 
 ```sh
-scp -i tu-llave-ssh urna-20270406-063000.tar.gpg alpine@203.0.113.24:
+scp -i urna-abierta.key urna-20270406-063000.tar.gpg urna-admin@203.0.113.24:
 ```
 
 En Windows ese mismo comando anda en PowerShell; también sirve [WinSCP](https://winscp.net/). La copia queda en la carpeta de tu

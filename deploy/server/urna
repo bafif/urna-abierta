@@ -288,7 +288,8 @@ backup() {
   if [ "${purged:-0}" -gt 0 ]; then
     backups | while read -r old; do
       [ "$old" = "$home/copias/$name" ] && continue
-      [ "$(stat -c %Y "$old")" -lt "$purged" ] && rm -f "$old"
+      # An «if», not «&&»: with nothing left to delete, the loop would end in failure and stop everything here.
+      if [ "$(stat -c %Y "$old")" -lt "$purged" ]; then rm -f "$old"; fi
     done
   fi
   echo "$home/copias/$name"

@@ -33,6 +33,26 @@ describe('the script that installs a server', () => {
     expect(renderScript(settings).split('\n').filter((line) => line.startsWith('URNA_IDIOMA=') && line !== 'URNA_IDIOMA=$URNA_IDIOMA')).toEqual([]);
   });
 
+  it('leaves the way in for later open: a locked account does not get in on Alpine, not even with its key', () => {
+    const lines = renderScript(settings).split('\n').map((line) => line.trim());
+    const made = lines.findIndex((line) => line.includes('useradd -m -s "$shell" urna-admin'));
+    expect(lines[made + 1]).toBe("echo 'urna-admin:*' | chpasswd -e");
+  });
+
+  it('after a purge the backups go on: the ones from before go, and having none to delete is not a failure', () => {
+    const urna = readFileSync(new URL('../../../deploy/server/urna', import.meta.url), 'utf8');
+    const block = urna.slice(urna.indexOf('  # The copies made before the last purge'), urna.indexOf('  echo "$home/copias/$name"'));
+    const run = (files: string) => execFileSync('sh', ['-c', `set -eu
+home=$(mktemp -d); trap 'rm -rf "$home"' EXIT; mkdir "$home/copias"; name=nueva; pod=x
+podman() { echo 1000; }
+backups() { ls -1 "$home/copias"/* | sort -r; }
+cd "$home/copias"; ${files}
+${block}
+echo $(ls "$home/copias") sigue`]).toString().trim();
+    expect(run('touch nueva; touch -d @500 antes; touch -d @2000 despues')).toBe('despues nueva sigue');
+    expect(run('touch nueva; touch -d @2000 despues')).toBe('despues nueva sigue');
+  });
+
   it('takes the commands of the server from the server image, where its build puts them', () => {
     const script = renderScript(settings);
     expect(script).not.toContain('URNA_SCRIPT');

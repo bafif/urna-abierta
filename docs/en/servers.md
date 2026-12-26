@@ -143,7 +143,7 @@ On other Linux systems, the system is updated the usual way for that Linux.
 First upload the backup to the server. From your computer, in the folder where you downloaded it and with the server's SSH key:
 
 ```sh
-scp -i your-ssh-key urna-20270406-063000.tar.gpg alpine@203.0.113.24:
+scp -i urna-abierta.key urna-20270406-063000.tar.gpg urna-admin@203.0.113.24:
 ```
 
 On Windows the same command works in PowerShell; [WinSCP](https://winscp.net/) also does. The backup lands in your user's folder.

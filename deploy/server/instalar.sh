@@ -216,6 +216,9 @@ if [ -n "${URNA_ADMIN_KEY:-}" ]; then
   shell=/bin/bash
   [ -x "$shell" ] || shell=/bin/sh
   id urna-admin >/dev/null 2>&1 || useradd -m -s "$shell" urna-admin
+  # No password, but not locked: useradd leaves the account locked, and an sshd without PAM, like Alpine's, turns a
+  # locked one away even with its key. Also on an installation that is already there.
+  echo 'urna-admin:*' | chpasswd -e
   install -d -m 700 -o urna-admin -g urna-admin /home/urna-admin/.ssh
   printf 'ssh-ed25519 %s urna-abierta\n' "$URNA_ADMIN_KEY" >/home/urna-admin/.ssh/authorized_keys
   chown urna-admin:urna-admin /home/urna-admin/.ssh/authorized_keys
