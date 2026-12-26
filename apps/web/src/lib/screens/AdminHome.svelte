@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import BackupNotice from '../components/BackupNotice.svelte';
   import Ic from '../components/Ic.svelte';
   import Pantalla from '../components/Pantalla.svelte';
   import Stations, { type Station } from '../components/Stations.svelte';
@@ -74,6 +75,7 @@
 
 {#if elections && elections.length > 0}
   <Pantalla accion="eleccion" ojo={me.party.name} titulo={t('elections.title')} desliza>
+    <BackupNotice />
     {#each elections as election (election.id)}
       {@const notice = purgeNotice(election, app.today)}
       {#if notice}

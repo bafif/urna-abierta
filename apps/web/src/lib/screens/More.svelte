@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BackupNotice from '../components/BackupNotice.svelte';
   import Pantalla from '../components/Pantalla.svelte';
   import { t } from '../i18n.svelte.ts';
   import { nav } from '../nav.svelte.ts';
@@ -23,6 +24,7 @@
 </script>
 
 <Pantalla accion="partido" volver={!inicio} ojo={inicio ? session.me?.party.name : undefined} titulo={t('more.title')} desliza>
+  {#if inicio}<BackupNotice />{/if}
   <div class="tarjetas">
     {#each items as item (item.screen)}
       <button class="tarjeta" onclick={() => nav.go(item.screen)}><strong>{item.title}</strong><span>{item.detail}</span></button>

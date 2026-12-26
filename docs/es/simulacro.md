@@ -64,7 +64,7 @@ Se hace dos veces, siempre con el padrón inventado: nunca con datos reales.
 
 Lo más importante de todo el simulacro. Solo en el segundo.
 
-- [ ] Bajá una copia de seguridad desde la app.
+- [ ] Quien cuida el sistema ve «Bajá la copia de hoy» en su inicio. Bajala desde ahí: al volver, el recordatorio ya no está.
 - [ ] Borrá el servidor, de verdad.
 - [ ] Instalá uno nuevo y restaurá la copia con la llave de recuperación del archivo de acceso, la que empieza con `AGE-SECRET-KEY-1`:
       el servidor no la tiene.

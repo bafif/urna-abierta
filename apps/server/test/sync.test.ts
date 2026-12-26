@@ -1,11 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
-import { uuidv7, writePadron, type Operation } from '@urna-abierta/domain';
+import { dayIn, uuidv7, writePadron, type Operation } from '@urna-abierta/domain';
 import { forgetActors, totpCode } from '../src/actor.ts';
 import { buildApp, migrate, seedDemo } from '../src/app.ts';
 import { clock } from '../src/clock.ts';
@@ -1403,6 +1403,45 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect((await call('sistema', 'GET', '/api/backups/urna-20270406-120000.tar.gpg')).body).toBe('cifrado');
       expect((await call('sistema', 'GET', '/api/backups/otra-cosa.txt')).statusCode).toBe(400);
       expect((await call('sistema', 'GET', '/api/backups/..%2F..%2Fetc%2Fpasswd')).statusCode).toBe(400);
+    });
+
+    it('on a voting day it asks for the backup of that day, until someone downloads it or a bucket gets them', async () => {
+      const folder = await mkdtemp(join(tmpdir(), 'urna-copias-'));
+      process.env.URNA_BACKUPS_DIR = folder;
+      const { invitation } = (await call('coordinacion', 'POST', '/api/users', { name: 'Sistemas', role: 'sistema' })).json();
+      tokens.sistema = await redeem(invitation);
+      const pending = async () => (await call('sistema', 'GET', '/api/backups')).json().pending as boolean;
+      const zone = 'America/Argentina/Buenos_Aires';
+      const vote = (day: string) => pool.query('UPDATE elections SET time_zone = $1, days = ARRAY[$2::date]', [zone, day]);
+      const nameOf = (at: Date) => `urna-${at.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}.tar.age`;
+      const now = new Date();
+      const today = dayIn(zone, now);
+      const before = new Date(now.getTime() - 24 * 3_600_000);
+
+      await vote(today);
+      // Without any backup, as when it is tried on a computer, there is nothing to download.
+      expect(await pending()).toBe(false);
+      await writeFile(join(folder, nameOf(before)), 'ayer');
+      await writeFile(join(folder, nameOf(now)), 'hoy');
+      expect(await pending()).toBe(true);
+      // Yesterday's does not count, even when it is downloaded today.
+      await call('sistema', 'GET', `/api/backups/${nameOf(before)}`);
+      expect(await pending()).toBe(true);
+
+      process.env.URNA_S3_ENDPOINT = 'https://s3.ejemplo.test';
+      process.env.URNA_S3_BUCKET = 'copias';
+      try {
+        expect(await pending()).toBe(false);
+      } finally {
+        delete process.env.URNA_S3_ENDPOINT;
+        delete process.env.URNA_S3_BUCKET;
+      }
+
+      await vote(dayIn(zone, before));
+      expect(await pending()).toBe(false);
+      await vote(today);
+      await call('sistema', 'GET', `/api/backups/${nameOf(now)}`);
+      expect(await pending()).toBe(false);
     });
   });
 

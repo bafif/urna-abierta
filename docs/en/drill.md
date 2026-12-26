@@ -65,7 +65,7 @@ It is done twice, always with the invented roll: never with real data.
 
 The most important part of the whole drill. Only in the second.
 
-- [ ] Download a backup from the app.
+- [ ] Whoever looks after the system sees “Download today’s backup” on their start screen. Download it from there: on going back, the reminder is gone.
 - [ ] Delete the server, for real.
 - [ ] Install a new one and restore the backup with the recovery key in the access file, the one that starts with `AGE-SECRET-KEY-1`:
       the server does not have it.

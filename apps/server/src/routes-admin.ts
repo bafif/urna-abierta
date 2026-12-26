@@ -4,7 +4,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { BUILT_IN_THEMES, DEFAULT_TIME_ZONE, foldText, MAX_PARTY_THEMES, THEME_ID, isRole, isSecurityProfile, isTimeZone, storedPhone, MAX_ROLL_BYTES, PERMISSIONS, PERMISSIONS_KEPT, readCsvRoll, readPadron, ROLES, SECURITY_PROFILES, stricterProfile, themeProblems, type PadronElector, type PadronRead, type Permission, type Role, type RoleOverrides } from '@urna-abierta/domain';
+import { BUILT_IN_THEMES, dayIn, DEFAULT_TIME_ZONE, foldText, MAX_PARTY_THEMES, THEME_ID, isRole, isSecurityProfile, isTimeZone, storedPhone, MAX_ROLL_BYTES, PERMISSIONS, PERMISSIONS_KEPT, readCsvRoll, readPadron, ROLES, SECURITY_PROFILES, stricterProfile, themeProblems, type PadronElector, type PadronRead, type Permission, type Role, type RoleOverrides } from '@urna-abierta/domain';
 import { audit, auditView, authenticated, can, erasedId, FISCAL_READY, forgetActors, getSetting, inTransaction, mayInvite, requires, rollKey, securityProfile, setSetting, tablesInScope, type Actor } from './actor.ts';
 import { forgetStatuses } from './routes-sync.ts';
 import { addTheme, createInvitation, MAX_THEME_BYTES, themeFits } from './routes-auth.ts';
@@ -294,8 +294,28 @@ export function adminRoutes(app: FastifyInstance, pool: pg.Pool) {
         return { name, bytes: info.size, at: info.mtime.toISOString() };
       }),
     );
-    return { backups: backups.sort((a, b) => b.name.localeCompare(a.name)) };
+    return { backups: backups.sort((a, b) => b.name.localeCompare(a.name)), pending: backups.length > 0 && (await todaysBackupPending()) };
   });
+
+  /**
+   * Whether today's backup is still only on the server: an election votes today, there is no bucket to send the copies
+   * to, and nobody downloaded one made today. The day is the one where the election happens, not the server's.
+   */
+  async function todaysBackupPending(now = new Date()): Promise<boolean> {
+    if (process.env.URNA_S3_ENDPOINT?.trim() && process.env.URNA_S3_BUCKET?.trim()) return false;
+    const { rows: elections } = await pool.query("SELECT time_zone, days::text[] AS days FROM elections WHERE status <> 'purgada'");
+    const voting = elections.filter((each) => (each.days as string[]).includes(dayIn(each.time_zone, now)));
+    if (voting.length === 0) return false;
+    const { rows: downloads } = await pool.query("SELECT target FROM audit_log WHERE action = 'backup.downloaded' AND at > now() - interval '2 days'");
+    const made = downloads.map((each) => madeAt(each.target as string)).filter((at) => at !== null);
+    return voting.some((each) => !made.some((at) => dayIn(each.time_zone, at) === dayIn(each.time_zone, now)));
+  }
+
+  /** When a backup was made, from its name, which is in UTC. */
+  function madeAt(name: string): Date | null {
+    const parts = /^urna-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\./.exec(name)?.slice(1);
+    return parts ? new Date(`${parts.slice(0, 3).join('-')}T${parts.slice(3).join(':')}Z`) : null;
+  }
 
   app.get<{ Params: { name: string } }>('/api/backups/:name', { preHandler: requires(pool, 'security.manage') }, async (request, reply) => {
     const { name } = request.params;
