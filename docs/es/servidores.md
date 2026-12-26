@@ -72,11 +72,18 @@ Elegí **Prefiero pegar un texto**. Al final, el instalador te da un bloque. Cre
 
 - **Sistema:** Alpine Linux 3.24. Si tu proveedor no la ofrece, Debian 13.
 - **Tamaño:** alcanza con 1 GB de memoria y 20 GB de disco.
-- **Dirección fija:** IP reservada en Oracle, Elastic IP en AWS, IP estática en Google. Tiene que estar puesta antes de que arranque.
+- **Dirección fija:** IP reservada en Oracle, Elastic IP en AWS, IP estática en Google. Elegila al crear la máquina, para que
+  arranque con ella.
 - **Puertos abiertos:** 80 y 443 en TCP, y 443 en UDP. El 22 solo si vas a entrar a mantenerlo.
 - **Bloque:** pegalo en el campo de inicio. Se llama *user data*, *cloud-init* o *script de inicio*, según el proveedor.
 
 El servidor se instala solo en unos minutos, y le pregunta a un servicio público cuál es su dirección. Volvé al instalador y escribila.
+
+Si la dirección fija se la pusiste después, como pide AWS con la Elastic IP, entrá al servidor y decísela, con la tuya en lugar de esta:
+
+```sh
+sudo urna direccion 203.0.113.24
+```
 
 El bloque queda guardado en la cuenta de esa nube. No trae nada que abra tus datos: lo explica lo que sigue.
 
