@@ -209,7 +209,7 @@ Photos go to the bucket only when both `URNA_S3_ENDPOINT` and `URNA_S3_BUCKET` a
 of them, or without the access keys, the server does not start and says what is missing. Addresses are path-style
 (`https://service/bucket/photo`), which every provider below accepts.
 
-To turn it on in a server that is already installed:
+The installer fills in these lines if you choose “In cloud storage too”. To turn it on in a server that is already installed:
 
 1. Edit `/opt/urna-abierta/.env` (for example with `sudo nano /opt/urna-abierta/.env`) and fill in the `URNA_S3_...` lines. If your server
    was installed with an earlier version, those lines are not there: add them at the end. Write the values without quotes or spaces.
