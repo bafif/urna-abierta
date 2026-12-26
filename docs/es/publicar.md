@@ -1,6 +1,6 @@
 # Publicar una versión
 
-[English](../en/releasing.md) · [Volver al plan técnico](plan-tecnico.md)
+[English](../en/releasing.md) · [Volver al README](../../README.md)
 
 Una versión se publica con una etiqueta que empieza con `v`, como `v0.1.0`. Todo lo demás lo hace GitHub Actions
 (`.github/workflows/release.yml`), en este orden, y cada paso espera al anterior:
@@ -20,19 +20,22 @@ Los archivos que se publican tienen nombres que una persona reconoce: `urna-abie
 `urna-abierta-instalador-linux-x64-musl.tar.gz` (Alpine, armado en un contenedor de Alpine). Los de macOS
 y Linux van comprimidos porque así conservan el permiso de ejecutarse, que el navegador pierde al bajar un archivo suelto.
 
-## La primera vez: hacer públicas las imágenes
+## Antes de etiquetar
 
-GitHub crea cada paquete nuevo como privado, y un servidor no puede bajar una imagen privada. En la primera versión el paso 5 va a
-fallar con «cannot be pulled without an account». Hay que hacerlo una sola vez, para cada uno de los dos paquetes:
-
-1. En GitHub, tu perfil, **Packages**, `urna-abierta-server`.
-2. **Package settings**, **Change visibility**, **Public**, y confirmar con el nombre del paquete.
-3. Lo mismo con `urna-abierta-web`.
-4. En la ejecución que falló, **Re-run failed jobs**.
-
-Después quedan públicos, y las versiones siguientes se publican solas.
+La etiqueta es la versión. Si las pruebas pasan, sale para todos sin otra confirmación, y `latest` apunta a ella. Por eso, antes de
+ponerla, mirá que las [pruebas de `main`](https://github.com/bafif/urna-abierta/actions/workflows/tests.yml) estén en verde.
 
 ## Después de publicar
 
 `urna actualizar` en cada servidor busca la última versión publicada en la página de releases. Antes de anunciar una versión nueva,
 probala en un servidor de prueba con `sudo urna actualizar vX.Y.Z`.
+
+## Si copiás el proyecto en otra cuenta
+
+GitHub crea cada paquete nuevo como privado, y un servidor no puede bajar una imagen privada. En la primera versión, el paso 5 falla con
+«cannot be pulled without an account». Se arregla una sola vez, para cada uno de los dos paquetes:
+
+1. En GitHub, tu perfil, **Packages**, `urna-abierta-server`.
+2. **Package settings**, **Change visibility**, **Public**, y confirmar con el nombre del paquete.
+3. Lo mismo con `urna-abierta-web`.
+4. En la ejecución que falló, **Re-run failed jobs**.

@@ -1,6 +1,6 @@
 # Releasing a version
 
-[Español](../es/publicar.md) · [Back to the technical plan](technical-plan.md)
+[Español](../es/publicar.md) · [Back to the README](../../README.en.md)
 
 A version is released with a tag that starts with `v`, like `v0.1.0`. GitHub Actions does everything else
 (`.github/workflows/release.yml`), in this order, and each step waits for the previous one:
@@ -20,19 +20,22 @@ The published files have names a person recognizes: `urna-abierta-instalador-win
 `urna-abierta-instalador-linux-x64-musl.tar.gz` (Alpine, built in an Alpine container). The macOS and Linux ones are compressed because that
 way they keep the permission to run, which the browser drops when it downloads a bare file.
 
-## The first time: making the images public
+## Before tagging
 
-GitHub creates every new package as private, and a server cannot pull a private image. On the first version, step 5 will fail with
-“cannot be pulled without an account”. It has to be done only once, for each of the two packages:
-
-1. On GitHub, your profile, **Packages**, `urna-abierta-server`.
-2. **Package settings**, **Change visibility**, **Public**, and confirm with the package's name.
-3. The same with `urna-abierta-web`.
-4. On the run that failed, **Re-run failed jobs**.
-
-After that they stay public, and the next versions are released by themselves.
+The tag is the version. If the tests pass, it goes out to everyone with no other confirmation, and `latest` points to it. So before
+putting it, check that the [tests on `main`](https://github.com/bafif/urna-abierta/actions/workflows/tests.yml) are green.
 
 ## After releasing
 
 `urna actualizar` on each server looks for the latest published version on the releases page. Before announcing a new version, try
 it on a test server with `sudo urna actualizar vX.Y.Z`.
+
+## If you copy the project to another account
+
+GitHub creates every new package as private, and a server cannot pull a private image. On the first version, step 5 fails with
+“cannot be pulled without an account”. It is fixed only once, for each of the two packages:
+
+1. On GitHub, your profile, **Packages**, `urna-abierta-server`.
+2. **Package settings**, **Change visibility**, **Public**, and confirm with the package's name.
+3. The same with `urna-abierta-web`.
+4. On the run that failed, **Re-run failed jobs**.
