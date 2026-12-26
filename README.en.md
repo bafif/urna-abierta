@@ -53,6 +53,7 @@ Meanwhile, it can be tried from the source code, with Node 26 and Podman:
 
 ```sh
 git clone https://github.com/bafif/urna-abierta && cd urna-abierta
+npm install -g corepack   # Node 26 no longer ships it
 corepack pnpm install
 deploy/serve.sh        # the app with invented people: one link for each task
 deploy/instalador.sh   # or the installer, to try it on this computer

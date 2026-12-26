@@ -24,6 +24,7 @@ accepted. If you forgot it, on your branch: `git rebase --signoff main` and then
 You need Node 26. The browser tests also need Podman.
 
 ```sh
+npm install -g corepack   # Node 26 no longer ships it
 corepack pnpm install
 corepack pnpm test                                   # the unit tests of the whole repository
 corepack pnpm check                                  # the types of every package, its tests included

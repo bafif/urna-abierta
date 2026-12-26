@@ -24,6 +24,7 @@ la olvidaste, en tu rama: `git rebase --signoff main` y después `git push --for
 Hace falta Node 26. Las pruebas del navegador necesitan además Podman.
 
 ```sh
+npm install -g corepack   # Node 26 ya no lo trae
 corepack pnpm install
 corepack pnpm test                                   # las pruebas unitarias de todo el repo
 corepack pnpm check                                  # los tipos de cada paquete, con sus pruebas

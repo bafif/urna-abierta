@@ -11,6 +11,7 @@ Hace falta Node 26 y Podman.
 ```sh
 git clone https://github.com/bafif/urna-abierta
 cd urna-abierta
+npm install -g corepack   # Node 26 ya no lo trae
 corepack pnpm install
 deploy/serve.sh
 ```
