@@ -1,5 +1,6 @@
 <script lang="ts">
   import { themeProblemText } from '@urna-abierta/domain';
+  import ClosedAlertsButton from '../components/ClosedAlertsButton.svelte';
   import Pantalla from '../components/Pantalla.svelte';
   import { app } from '../app.svelte.ts';
   import { i18n, LANGUAGES, t, type Language } from '../i18n.svelte.ts';
@@ -73,6 +74,7 @@
       <button class="boton secundario" onclick={() => nav.go('installIphone')}>{t('settings.installIphone')}</button>
     {/if}
   {/if}
+  <ClosedAlertsButton />
   {#each tasks as task (task.screen)}
     <button class="boton secundario" onclick={() => nav.go(task.screen)}>{task.title}</button>
   {/each}

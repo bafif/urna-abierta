@@ -192,6 +192,29 @@ export function reach(actor: Actor): { everything: boolean; units: (string | nul
   return { everything: can(actor, 'election.manage') || units.includes(null), units };
 }
 
+/**
+ * The devices that look after a table, read the same way as when they ask: for a whole election, or for their district.
+ * Only those still valid, of people still on the team.
+ */
+export async function watchingDevices(pool: pg.Pool, table: string): Promise<{ id: string }[]> {
+  edited ??= await getSetting<RoleOverrides>(pool, 'role_permissions', {});
+  const overrides = edited;
+  const { rows } = await pool.query(
+    `SELECT d.id, json_agg(json_build_object('role', a.role, 'unit_id', a.unit_id)) AS tasks, (SELECT unit_id FROM polling_tables WHERE id = $1) AS unit
+     FROM devices d JOIN users u ON u.id = d.user_id JOIN role_assignments a ON a.user_id = u.id
+     WHERE d.revoked_at IS NULL AND d.may_enroll AND u.removed_at IS NULL AND d.last_seen_at > now() - make_interval(days => $2)
+       AND (a.expires_at IS NULL OR a.expires_at > now())
+     GROUP BY d.id`,
+    [table, DEVICE_IDLE_DAYS],
+  );
+  return rows.filter((row) => {
+    const tasks = (row.tasks as { role: string; unit_id: string | null }[]).filter((task) => isRole(task.role));
+    const permissions = permissionsOf([...new Set(tasks.map((task) => task.role as Role))], overrides);
+    if (!permissions.includes('district.watch')) return false;
+    return permissions.includes('election.manage') || tasks.some((task) => task.role === 'jefe' && (task.unit_id === null || task.unit_id === row.unit));
+  });
+}
+
 export async function tablesInScope(pool: pg.Pool, actor: Actor, election: string): Promise<string[]> {
   const { everything, units } = reach(actor);
   return (await pool.query('SELECT id FROM polling_tables WHERE election_id = $1 AND ($2 OR unit_id = ANY($3))', [election, everything, units])).rows.map((r) => r.id);

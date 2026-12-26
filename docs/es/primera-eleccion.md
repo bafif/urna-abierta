@@ -248,4 +248,6 @@ No le digas a nadie que siga igual. Ese aviso puede ser alguien en el medio, y l
 
 Una versión nueva puede resolver alguno: fijate en sus notas.
 
-- Con la app cerrada o el teléfono bloqueado, un aviso urgente no suena: mientras se vota, dejala abierta.
+- Con la app cerrada o el teléfono bloqueado, un aviso urgente suena solo si quien cuida el sistema lo activó en **Más cosas**, **Avisos
+  con la app cerrada**, y cada jefe lo pidió después en sus **Ajustes**. En iPhone, además, la app tiene que estar instalada. Igual puede
+  llegar tarde o no llegar, porque depende del teléfono y de la empresa de su navegador: mientras se vota, dejala abierta.

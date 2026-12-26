@@ -4,6 +4,7 @@ import type pg from 'pg';
 import { foldText, MAX_BATCH, MAX_PHOTO_BYTES, parseOperation, SECURITY_PROFILES, type Operation, type RollEntry } from '@urna-abierta/domain';
 import { audit, auditView, authenticated, can, canReachTable, erasedId, getSetting, securityProfile, type Actor } from './actor.ts';
 import { clock } from './clock.ts';
+import type { PushAlert } from './push.ts';
 import { PhotoStoreUnavailable, type PhotoStore } from './photo-store.ts';
 
 const MAX_PULL = 200;
@@ -30,7 +31,7 @@ const isVoter = (operation: Operation): operation is VoterOperation => operation
  * the election take the same lock, so who is named is decided here, after it: never with an id
  * that an erasure or a purge committed meanwhile took away.
  */
-async function storeBatch(pool: pg.Pool, table: string, received: Operation[], author: string): Promise<{ late: boolean }> {
+async function storeBatch(pool: pg.Pool, table: string, received: Operation[], author: string): Promise<{ late: boolean; alert: boolean }> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -42,19 +43,19 @@ async function storeBatch(pool: pg.Pool, table: string, received: Operation[], a
     const quarantined = ['cerrada', 'purgada'].includes(status);
     // After the purge nobody's vote is kept, not even from a phone that was offline for days. The phone still hears it arrived, so it stops sending it.
     const kept = status === 'purgada' ? received.filter((operation) => !isVoter(operation)) : await usePublicIds(client, table, received);
-    const inserted = kept.length === 0 ? { rowCount: 0 } : await client.query(
+    const inserted = kept.length === 0 ? { rowCount: 0, rows: [] } : await client.query(
       `INSERT INTO operations (id, table_id, seq, type, device, device_seq, device_time, payload, author, quarantined)
        SELECT id, $1, $2 + ordinality, type, device, device_seq, device_time, payload, $9, $10
        FROM unnest($3::uuid[], $4::text[], $5::text[], $6::bigint[], $7::timestamptz[], $8::jsonb[])
          WITH ORDINALITY AS t (id, type, device, device_seq, device_time, payload, ordinality)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO NOTHING RETURNING type`,
       [table, last, kept.map((o) => o.id), kept.map((o) => o.type), kept.map((o) => o.device), kept.map((o) => o.device_seq), kept.map((o) => o.device_time), kept.map((o) => JSON.stringify(o.payload)), author, quarantined],
     );
     // It writes this row anyway, so it also says the phone was heard from.
     await client.query('UPDATE polling_tables SET last_seq = $2, last_contact = now() WHERE id = $1', [table, last + (inserted.rowCount ? kept.length : 0)]);
     heard.set(table, Date.now());
     await client.query('COMMIT');
-    return { late: quarantined };
+    return { late: quarantined, alert: inserted.rows.some((row) => row.type === 'incident.reported') };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -144,7 +145,7 @@ async function refuse(pool: pg.Pool, actor: Actor, table: string, reply: Fastify
   return deleted.rowCount ? reply.code(410).send({ error: 'election_deleted' }) : reply.code(403).send({ error: 'forbidden' });
 }
 
-export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoStore) {
+export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoStore, wake: PushAlert) {
   const signedIn = authenticated(pool);
 
   /** Only what the poll watcher needs: no addresses, a random id for each person, and as few document digits as the election asks for. */
@@ -173,7 +174,9 @@ export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoSto
       else if (parsed.table !== table) rejected.push({ id: parsed.id, reason: 'wrong_table' });
       else valid.push(parsed);
     }
-    const stored = valid.length > 0 ? await storeBatch(pool, table, valid, request.actor.userId) : (await heardFrom(pool, table), { late: false });
+    const stored = valid.length > 0 ? await storeBatch(pool, table, valid, request.actor.userId) : (await heardFrom(pool, table), { late: false, alert: false });
+    // Not waited for: the phone that sent it needs its answer now, and an alert repeated because of a bad signal is not new.
+    if (stored.alert && !stored.late) void wake(table, request.actor.deviceId);
     // The phone must not say that everything arrived fine when it arrived after the close: someone still has to look at it.
     return { acked: valid.map((o) => o.id), rejected, server_time: clock.now().toISOString(), ...(stored.late ? { late: true } : {}) };
   });

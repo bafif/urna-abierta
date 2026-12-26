@@ -45,6 +45,8 @@ It is done twice, always with the invented roll: never with real data.
 - [ ] Reboot a phone with no signal: everything has to still be there.
 - [ ] Someone sends an alert with no signal: do they understand what to do? Do they call?
 - [ ] Signal returns. The district chief sees the alert and resolves it.
+- [ ] Whoever looks after the system turns on **Alerts with the app closed**, and the chief asks for it in their **Settings**. With the phone
+      locked, a poll watcher sends an alert: does it ring, how long does it take, and does it open the app on the panel?
 - [ ] With the chief on another screen of the app, such as a table's detail or the schedule, a poll watcher sends another alert: does
       it beep and vibrate?
 - [ ] A table stays with no signal for half an hour: the chief has to see it as "no data".

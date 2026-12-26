@@ -53,6 +53,8 @@ export interface Me {
   security: { profile: string; chosen: boolean; choice?: string; minimum?: string | null; fiscalSeesSemaphore: boolean; fiscalView: boolean; localHoursAfterClose?: number };
   table: TableInfo | null;
   contact: { name: string; phone: string | null } | null;
+  /** What this device needs to ring with the app closed. Null while the party has it off. */
+  closedAlerts?: string | null;
   /** Has no table because the election they worked already closed. */
   ended?: boolean;
   /** Has no table because the election was deleted while it was prepared: its name, and the tables they had in it. */

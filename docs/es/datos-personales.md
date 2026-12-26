@@ -213,5 +213,8 @@ Una versión nueva puede resolver alguno: fijate en sus notas.
   queda ahí hasta que se la borra o se purga.
 - El cifrado de las categorías sensibles protege una copia de la base sacada sin el archivo `.env`. No protege una copia del disco entero
   ni una copia de seguridad abierta con la llave, porque la clave viaja con ellas.
+- Si el partido activa los avisos con la app cerrada, el servidor le pide a la empresa del navegador de cada jefe (Google, Apple, Mozilla
+  o Microsoft) que despierte su teléfono. El pedido va vacío: esa empresa sabe que tu servidor mandó algo a ese teléfono y cuándo, no qué
+  pasó, en qué mesa ni quién avisó. Viene apagado.
 - Las copias de seguridad salen del servidor solas solo si configuraste un almacenamiento S3, y una de más de 5 GB no entra. Si no, para
   tener una afuera, bajala desde la app.

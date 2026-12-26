@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { DEFAULT_TIME_ZONE, fakeRoll } from '@urna-abierta/domain';
 import { setSetting } from './actor.ts';
+import { pushAlert, pushRoutes, type PushAlert } from './push.ts';
 import { photoStoreFromEnv, type PhotoStore } from './photo-store.ts';
 import { adminRoutes } from './routes-admin.ts';
 import { authRoutes, createInvitation } from './routes-auth.ts';
@@ -174,7 +175,7 @@ const TRUSTED_PROXIES = process.env.URNA_TRUSTED_PROXIES ?? 'loopback,linklocal,
 /** What a request may bring, unless its route says otherwise: the roll, photos and themes do. */
 const BODY_LIMIT = 256 * 1024;
 
-export function buildApp(pool: pg.Pool, { testMode = false, photos = photoStoreFromEnv() }: { testMode?: boolean; photos?: PhotoStore } = {}): FastifyInstance {
+export function buildApp(pool: pg.Pool, { testMode = false, photos = photoStoreFromEnv(), wake = pushAlert(pool) }: { testMode?: boolean; photos?: PhotoStore; wake?: PushAlert } = {}): FastifyInstance {
   // Caddy is the only way in, and it says which address each request came from.
   const app = Fastify({ logger: false, bodyLimit: BODY_LIMIT, trustProxy: TRUSTED_PROXIES });
   // A route with no limit of its own takes the one of the parser that reads its body: a zip or a photo sent to any
@@ -198,8 +199,9 @@ export function buildApp(pool: pg.Pool, { testMode = false, photos = photoStoreF
   });
 
   authRoutes(app, pool);
-  syncRoutes(app, pool, photos);
+  syncRoutes(app, pool, photos, wake);
   adminRoutes(app, pool);
+  pushRoutes(app, pool);
   workRoutes(app, pool);
 
   if (testMode) {

@@ -215,5 +215,8 @@ A new version may solve some of them: check its notes.
   stays there until they are erased or the election is purged.
 - The encryption of sensitive categories protects a copy of the database taken without the `.env` file. It does not protect a copy of the
   whole disk, nor a backup opened with the key, because the key travels with them.
+- If the party turns on the alerts with the app closed, the server asks the company behind each chief's browser (Google, Apple, Mozilla or
+  Microsoft) to wake their phone. The request goes empty: that company knows that your server sent something to that phone and when, not
+  what happened, at which table or who sent it. It comes turned off.
 - Backups leave the server by themselves only if you set up S3 storage, and one over 5 GB does not fit. Otherwise, to have one elsewhere,
   download it from the app.

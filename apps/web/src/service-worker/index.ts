@@ -26,6 +26,34 @@ self.addEventListener('message', (event) => {
   if (event.data === 'update-now') void self.skipWaiting();
 });
 
+// Woken by the server, with the app closed: the message comes empty, so this says only that there is something, and the
+// app asks what on opening. A browser takes the permission away from an app that is woken and shows nothing.
+// The words are the ones the app left, in the person's language.
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    caches
+      .open('urna-notas')
+      .then((notes) => notes.match('aviso'))
+      .then((note) => note?.json() as Promise<{ title: string; body: string }> | undefined)
+      .catch(() => undefined)
+      .then((words) => {
+        // One at a time, and it rings again if another comes: the count is in the app.
+        const options: NotificationOptions & { renotify: boolean } = { body: words?.body, icon: inScope('icon-192.png'), tag: 'aviso', renotify: true, requireInteraction: true };
+        return self.registration.showNotification(words?.title ?? 'Urna Abierta', options);
+      }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((window) => window.url.startsWith(self.registration.scope));
+      return open ? open.focus() : self.clients.openWindow(self.registration.scope);
+    }),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;

@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, randomUUID, verify } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import { clock } from '../src/clock.ts';
 import { eraseElector } from '../src/routes-work.ts';
 import { inviteFromServer } from '../src/invite-from-server.ts';
 import { diskPhotoStore, photoStoreFromEnv, PhotoStoreUnavailable, s3PhotoStore, type PhotoStore } from '../src/photo-store.ts';
+import { isPushEndpoint, pushAlert } from '../src/push.ts';
 import { fakeS3 } from './fake-s3.ts';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -1383,6 +1384,98 @@ describe.skipIf(!url)('against a real Postgres', () => {
       // Another person, since the chief's panel is remembered for a few seconds.
       const again = (await call('coordinacion', 'GET', `/api/district/${demo.election}`)).json().tables;
       expect(again.find((row: { id: string }) => row.id === other)).toMatchObject({ tallyUnknown: true, tallyOverRoll: false });
+    });
+  });
+
+  describe('alerts with the app closed', () => {
+    const service = 'https://fcm.googleapis.com/fcm/send/';
+    const incident = (id = uuidv7()) => ({ ...operation(table, 1), id, type: 'incident.reported', payload: { kind: 'otro' } }) as unknown as Operation;
+    /** Another copy of the server on the same base, whose way out is recorded instead of used. */
+    async function withService(answer: (url: string) => number, work: (sent: { url: string; init: RequestInit }[], from: FastifyInstance) => Promise<void>) {
+      const sent: { url: string; init: RequestInit }[] = [];
+      const request = (async (url: string, init: RequestInit) => {
+        sent.push({ url, init });
+        return new Response(null, { status: answer(url) });
+      }) as typeof fetch;
+      const other = buildApp(pool, { photos: diskPhotoStore(photosFolder), wake: pushAlert(pool, request, async () => undefined) });
+      try {
+        await work(sent, other);
+      } finally {
+        await other.close();
+      }
+    }
+    const report = (from: FastifyInstance, id?: string) =>
+      from.inject({ method: 'POST', url: '/api/sync/push', payload: { table, operations: [incident(id)] }, headers: { authorization: `Bearer ${tokens.fiscal}` } });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+    const turnOn = async () => {
+      const { invitation } = (await call('coordinacion', 'POST', '/api/users', { name: 'Sistemas', role: 'sistema' })).json();
+      tokens.sistema = await redeem(invitation);
+      return (await call('sistema', 'PUT', '/api/alerts/closed', { enabled: true })).json().key as string;
+    };
+
+    it('is off until whoever looks after the system turns it on, and only whoever looks after tables can ask for it', async () => {
+      expect((await call('jefe', 'GET', '/api/me')).json().closedAlerts).toBeNull();
+      expect((await call('jefe', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}a` })).json()).toEqual({ error: 'turned_off' });
+      expect((await call('jefe', 'PUT', '/api/alerts/closed', { enabled: true })).statusCode).toBe(403);
+      const key = await turnOn();
+      expect(Buffer.from(key, 'base64url')).toHaveLength(65);
+      expect((await call('jefe', 'GET', '/api/me')).json().closedAlerts).toBe(key);
+      expect((await call('jefe', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}a` })).statusCode).toBe(200);
+      expect((await call('fiscal', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}b` })).statusCode).toBe(403);
+      // Turning it off forgets every phone, and on again it keeps its key.
+      await call('sistema', 'PUT', '/api/alerts/closed', { enabled: false });
+      expect((await pool.query('SELECT 1 FROM push_subscriptions')).rowCount).toBe(0);
+      expect((await call('sistema', 'PUT', '/api/alerts/closed', { enabled: true })).json().key).toBe(key);
+    });
+
+    it('only sends to the services browsers use, wherever a phone says it is', async () => {
+      for (const good of [`${service}abc`, 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://web.push.apple.com/x', 'https://wns2-par02p.notify.windows.com/w/?token=x']) expect(isPushEndpoint(good)).toBe(true);
+      for (const bad of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.ejemplo.test/x', 'https://evilpush.apple.com/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com:8443/x', 'https://a@fcm.googleapis.com/x', 'no', null]) expect(isPushEndpoint(bad)).toBe(false);
+    });
+
+    it('an alert wakes the chief of that table and coordination, empty and signed, once', async () => {
+      const key = await turnOn();
+      await call('jefe', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}jefe` });
+      await call('coordinacion', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}coordinacion` });
+      await withService(() => 201, async (sent, from) => {
+        const id = uuidv7();
+        expect((await report(from, id)).statusCode).toBe(200);
+        await expect.poll(() => sent.map((each) => each.url).sort()).toEqual([`${service}coordinacion`, `${service}jefe`]);
+        for (const { init } of sent) {
+          expect(init.body).toBeUndefined();
+          const headers = init.headers as Record<string, string>;
+          expect(headers.urgency).toBe('high');
+          const [, token, sentKey] = /^vapid t=(\S+), k=(\S+)$/.exec(headers.authorization!)!;
+          expect(sentKey).toBe(key);
+          const [head, claims, signature] = token!.split('.');
+          expect(JSON.parse(Buffer.from(claims!, 'base64url').toString()).aud).toBe('https://fcm.googleapis.com');
+          const point = Buffer.from(key, 'base64url');
+          const publicKey = createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: point.subarray(1, 33).toString('base64url'), y: point.subarray(33).toString('base64url') } });
+          expect(verify('sha256', Buffer.from(`${head}.${claims}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature!, 'base64url'))).toBe(true);
+        }
+        // The same one sent again, because the phone did not hear the answer, is not another alert. Nor is a vote.
+        await report(from, id);
+        await from.inject({ method: 'POST', url: '/api/sync/push', payload: { table, operations: [operation(table, 7)] }, headers: { authorization: `Bearer ${tokens.fiscal}` } });
+        await settle();
+        expect(sent).toHaveLength(2);
+      });
+    });
+
+    it('a phone that left, or whose app is gone, is not woken again, and a service that fails is tried twice', async () => {
+      await turnOn();
+      await call('jefe', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}jefe` });
+      await call('coordinacion', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}coordinacion` });
+      await call('sistema', 'PUT', '/api/alerts/closed/device', { endpoint: `${service}sistema` });
+      await withService((url) => (url.endsWith('jefe') ? 410 : 503), async (sent, from) => {
+        await report(from);
+        await expect.poll(() => sent.map((each) => each.url).sort()).toEqual([`${service}coordinacion`, `${service}coordinacion`, `${service}jefe`]);
+        await settle();
+        expect((await pool.query('SELECT endpoint FROM push_subscriptions')).rows).toEqual([{ endpoint: `${service}coordinacion` }]);
+        await call('coordinacion', 'POST', '/api/auth/logout');
+        await report(from);
+        await settle();
+        expect(sent).toHaveLength(3);
+      });
     });
   });
 

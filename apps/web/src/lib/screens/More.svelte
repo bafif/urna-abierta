@@ -14,6 +14,7 @@
       { screen: 'team', title: t('more.team'), detail: t('more.team.detail'), show: session.allows('users.manage') },
       { screen: 'permissions', title: t('permissions.title'), detail: t('more.permissions.detail'), show: session.allows('users.manage') },
       { screen: 'security', title: t('more.security'), detail: t('more.security.detail'), show: session.allows('security.manage') },
+      { screen: 'closedAlerts', title: t('closedAlerts.title'), detail: t('more.closedAlerts.detail'), show: session.allows('security.manage') },
       { screen: 'backups', title: t('more.backups'), detail: t('more.backups.detail'), show: session.allows('security.manage') },
       { screen: 'lightCategories', title: t('more.light'), detail: t('more.light.detail'), show: session.allows('semaphore.write') },
       { screen: 'persons', title: t('more.persons'), detail: t('more.persons.detail'), show: session.allows('persons.manage') },

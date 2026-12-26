@@ -45,6 +45,8 @@ Se hace dos veces, siempre con el padrón inventado: nunca con datos reales.
 - [ ] Reinicien un teléfono sin señal: tiene que seguir todo.
 - [ ] Alguien manda un aviso sin señal: ¿entiende qué hacer? ¿Llama?
 - [ ] Vuelve la señal. El jefe de distrito ve el aviso, y lo resuelve.
+- [ ] Quien cuida el sistema activa **Avisos con la app cerrada** y el jefe lo pide en sus **Ajustes**. Con el teléfono bloqueado, un fiscal
+      manda un aviso: ¿suena, cuánto tarda, y abre la app en el panel?
 - [ ] Con el jefe en otra pantalla de la app, como el detalle de una mesa o el cronograma, un fiscal manda otro aviso: ¿suena y vibra?
 - [ ] Una mesa queda sin señal media hora: el jefe tiene que verla como «sin datos».
 - [ ] Solo en el segundo: apagá el servidor 10 minutos en medio de la votación, y volvelo a prender. Nadie tendría que notarlo, salvo por lo que falta enviar.

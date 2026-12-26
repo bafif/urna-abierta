@@ -253,4 +253,6 @@ Do not tell anyone to go on anyway. That warning may be someone in the middle, a
 
 A new version may solve some of them: check its notes.
 
-- With the app closed or the phone locked, an urgent alert does not beep: while people vote, keep it open.
+- With the app closed or the phone locked, an urgent alert rings only if whoever looks after the system turned it on in **More**, **Alerts
+  with the app closed**, and each chief then asked for it in their **Settings**. On iPhone the app also has to be installed. Even so it may
+  come late or not at all, because it depends on the phone and on the company behind its browser: while people vote, keep it open.

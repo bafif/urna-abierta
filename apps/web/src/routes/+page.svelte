@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import '../lib/tema.css';
   import '../lib/app.css';
+  import { closedAlerts } from '../lib/closed-alerts.svelte.ts';
+  import ClosedAlerts from '../lib/screens/ClosedAlerts.svelte';
   import { pollAlerts } from '../lib/alerts.ts';
   import { app } from '../lib/app.svelte.ts';
   import { nav } from '../lib/nav.svelte.ts';
@@ -51,7 +53,7 @@
   import Voted from '../lib/screens/Voted.svelte';
 
   const SCREENS: Record<string, any> = {
-    home: Home, addPerson: AddPerson, adminHome: AdminHome, correct: Correct, late: Late, electionEdit: ElectionEdit, person: Person, electionHours: ElectionHours, schedule: Schedule, legal: Legal, results: Results, alert: Alert, audit: Audit, backups: Backups, chooseTheme: ChooseTheme, district: District, districts: Districts,
+    home: Home, addPerson: AddPerson, adminHome: AdminHome, correct: Correct, late: Late, electionEdit: ElectionEdit, person: Person, electionHours: ElectionHours, schedule: Schedule, legal: Legal, results: Results, alert: Alert, audit: Audit, backups: Backups, chooseTheme: ChooseTheme, closedAlerts: ClosedAlerts, district: District, districts: Districts,
     election: Election, electionNew: ElectionNew, envelopes: Envelopes, fiscalPlan: FiscalPlan, fiscales: Fiscales, installIphone: InstallIphone, invite: Invite,
     lightCategories: LightCategories, lightHome: LightHome, more: More, numbers: Numbers, party: Party, permissions: Permissions, persons: Persons, photo: Photo, review: Review, roll: Roll,
     rollUpload: RollUpload, security: Security, settings: Settings, tableDetail: TableDetail, tables: Tables, tally: Tally, team: Team, voted: Voted,
@@ -73,6 +75,12 @@
   $effect(() => {
     if (!watching) return;
     return pollAlerts(async () => (await session.api<{ elections: { id: string; open: string[] }[] }>('/district/alerts')).elections);
+  });
+
+  // Ringing with the app closed follows what the party chose and who this is.
+  $effect(() => {
+    void session.me?.closedAlerts;
+    if (session.ready && session.token) void closedAlerts.refresh();
   });
 
   const Screen = $derived(SCREENS[nav.current.name] ?? Home);

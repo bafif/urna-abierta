@@ -5,6 +5,7 @@ import { dayIn, mainRole, MAX_PARTY_THEMES, SECURITY_PROFILES, storedPhone, them
 import { attemptLimiter, audit, authenticated, can, forgetActors, getSetting, hashToken, inTransaction, needsSecondFactor, newToken, newTotpSecret, seal, securityProfile, setSetting, totpStep, unseal, type Actor } from './actor.ts';
 import { clock } from './clock.ts';
 import { rollRevision, tableRoll } from './routes-sync.ts';
+import { pushKey } from './push.ts';
 
 /** The theme chosen when installing is the one everyone sees until the party says otherwise. */
 const defaultParty = () => ({ name: '', theme: process.env.URNA_TEMA ?? 'aula' });
@@ -300,6 +301,8 @@ export function authRoutes(app: FastifyInstance, pool: pg.Pool) {
       main: mainRole(actor.roles),
       secondFactorNeeded: await needsSecondFactor(pool, actor),
       party: await getSetting(pool, 'party', defaultParty()),
+      // What a phone needs to ring with the app closed, null while the party has it off.
+      closedAlerts: await pushKey(pool),
       security: {
         profile,
         chosen: (await pool.query(`SELECT 1 FROM settings WHERE key = 'security_profile'`)).rowCount === 1,
