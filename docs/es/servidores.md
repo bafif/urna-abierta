@@ -171,9 +171,12 @@ bucket. `urna restaurar` te lo recuerda.
 La primera se hace al instalar y después una cada 6 horas, y quedan en el disco del servidor: las últimas 28, una semana. Si se pierde
 el servidor, o la nube cierra la cuenta, se pierden con él. Para tener siempre una afuera:
 
-- **Bajalas desde la app**, en **Más cosas**, **Copias de seguridad**, cada tanto y sobre todo antes de la elección.
-- **Mandalas a un almacenamiento S3.** Si configurás uno para las fotos (abajo), cada copia va también al bucket, a la carpeta
-  `backups/` dentro de la de las fotos (`fotos/backups/`, si no cambiaste `URNA_S3_PREFIX`), y ahí quedan las 28 más nuevas. Siguen
+- **Bajalas desde la app**, en **Más cosas**, **Copias de seguridad**, cada tanto y sobre todo antes de la elección. Los días
+  de votación, mientras nadie haya bajado una copia de ese día, el inicio de quien cuida el sistema dice «Bajá la copia de hoy».
+- **Mandalas a un almacenamiento S3.** El instalador lo pregunta en «¿Dónde quedan las copias de seguridad?», y antes de seguir guarda,
+  lee, lista y borra un archivo de prueba con la clave que le diste. Le da a cada instalación una carpeta propia (`urna-` y ocho letras y
+  números), que queda anotada en el archivo de acceso. En un servidor ya instalado, se completa a mano. Si configurás uno para las fotos (abajo), cada copia va también al bucket, a la carpeta
+  `backups/` dentro de la de las fotos (`fotos/backups/`, si lo configuraste a mano y no cambiaste `URNA_S3_PREFIX`), y ahí quedan las 28 más nuevas. Siguen
   cifradas: el proveedor guarda algo que no puede abrir.
   Para borrar las viejas, la clave de acceso necesita permiso de listar el bucket; sin él se mandan igual, pero se acumulan. Conviene un
   bucket de otro proveedor que el del servidor, así la copia sobrevive si se cierra esa cuenta. Una copia de más de 5 GB (por las fotos
@@ -206,7 +209,7 @@ Las fotos van al bucket solo si están `URNA_S3_ENDPOINT` y `URNA_S3_BUCKET`; si
 o faltan las claves de acceso, el servidor no arranca y dice qué falta. Las direcciones usan el estilo de ruta
 (`https://servicio/bucket/foto`), que aceptan todos los de abajo.
 
-Para activarlo en un servidor ya instalado:
+El instalador completa estas líneas si elegís «También en un almacenamiento en la nube». Para activarlo en un servidor ya instalado:
 
 1. Editá `/opt/urna-abierta/.env` (por ejemplo con `sudo nano /opt/urna-abierta/.env`) y completá las líneas `URNA_S3_...`. Si tu
    servidor se instaló con una versión anterior, esas líneas no están: agregalas al final. Escribí los valores sin comillas ni espacios.

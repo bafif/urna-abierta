@@ -172,9 +172,12 @@ the bucket. `urna restaurar` reminds you.
 The first backup is made on installing and then one every 6 hours, and they stay on the server's disk: the last 28, one week. If the
 server is lost, or the cloud closes the account, they are lost with it. To always have one elsewhere:
 
-- **Download them from the app**, in **More**, **Backups**, now and then and above all before the election.
-- **Send them to S3 storage.** If you set one up for the photos (below), each backup also goes to the bucket, to a `backups/` folder
-  inside the photos one (`fotos/backups/`, unless you changed `URNA_S3_PREFIX`), and the 28 newest stay there. They are still encrypted: the provider keeps something it cannot open. To delete
+- **Download them from the app**, in **More**, **Backups**, now and then and above all before the election. On voting days, until
+  someone downloads a backup made that day, the start screen of whoever looks after the system says “Download today’s backup”.
+- **Send them to S3 storage.** The installer asks about it in “Where do the backups stay?”, and before going on it saves, reads, lists and
+  deletes a test file with the key you gave it. It gives each installation a folder of its own (`urna-` and eight letters and digits),
+  which the access file writes down. On a server already installed, you fill it in by hand. If you set one up for the photos (below), each backup also goes to the bucket, to a `backups/` folder
+  inside the photos one (`fotos/backups/`, if you set it up by hand and did not change `URNA_S3_PREFIX`), and the 28 newest stay there. They are still encrypted: the provider keeps something it cannot open. To delete
   the old ones, the access key needs permission to list the bucket; without it they are still sent, but they pile up. A bucket from a
   different provider than the server's is better, so the backup survives if that account closes. A backup over 5 GB (because of the
   photos left on disk from before the bucket) does not fit in one upload: it stays only on the server, and `urna estado` flags it.

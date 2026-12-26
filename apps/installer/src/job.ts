@@ -3,6 +3,7 @@ import { sleep, type Cloud } from './clouds/common.ts';
 import { googleCloud } from './clouds/google.ts';
 import { oracleCloud } from './clouds/oracle.ts';
 import type { Access } from './access.ts';
+import { bucketFor, type Bucket } from './bucket.ts';
 import { startLocal } from './local.ts';
 import { remember } from './preferences.ts';
 import { newSecrets, renderScript, siteFor, type Secrets } from './settings.ts';
@@ -18,6 +19,8 @@ export type Where =
 export interface InstallRequest {
   where: Where;
   theme: string;
+  /** A storage for the backups, as the person typed it. Without one, they stay on the server. */
+  bucket?: Record<string, unknown>;
   /** How rolls get read. It stays on this computer, for the roll reader. */
   vision: 'local' | 'later';
   /** A theme from a file of the person's. It travels on its own: it may not fit in the block that installs. */
@@ -94,10 +97,10 @@ export class CloudFailure extends Error {
 }
 
 /** Creates the server, and if any step fails, deletes what was created, so that trying again starts clean. */
-export async function createInCloud(cloud: Cloud, secrets: Secrets, theme: string, log: (line: string) => void, language?: 'es' | 'en'): Promise<string> {
+export async function createInCloud(cloud: Cloud, secrets: Secrets, theme: string, log: (line: string) => void, language?: 'es' | 'en', bucket?: Bucket): Promise<string> {
   try {
     const place = siteFor(await cloud.reserveAddress(log));
-    await cloud.createServer(renderScript({ secrets, site: place.site, cert: place.cert, theme, language }), log);
+    await cloud.createServer(renderScript({ secrets, site: place.site, cert: place.cert, theme, bucket, language }), log);
     return place.url;
   } catch (error) {
     throw new CloudFailure((error as Error).message, await cloud.cleanUp(log));
@@ -126,12 +129,14 @@ export async function install(request: InstallRequest, log: (line: string) => vo
   }
 
   const secrets = newSecrets();
+  const bucket = request.bucket ? bucketFor(request.bucket) : undefined;
   const access = (address: string, fingerprint?: string): Access => ({
     address, setupLink: address ? `${address}/#setup=${secrets.setupCode}` : '', recoveryKey: secrets.recoveryKey, user: 'urna-admin', key: secrets.adminKey!.private,
     ...(fingerprint ? { fingerprint } : {}),
+    ...(bucket ? { bucket: { endpoint: bucket.endpoint, name: bucket.name, folder: bucket.prefix } } : {}),
   });
   if (where.kind === 'text') {
-    const text = renderScript({ secrets, site: 'auto', cert: 'ip', theme, language });
+    const text = renderScript({ secrets, site: 'auto', cert: 'ip', theme, bucket, language });
     return { address: '', recoveryKey: secrets.recoveryKey, setupCode: secrets.setupCode, setupLink: '', text, access: access('') };
   }
 
@@ -141,7 +146,7 @@ export async function install(request: InstallRequest, log: (line: string) => vo
     const place = siteFor(where.address);
     url = place.url;
     // Whoever came in with a password leaves with a key: the server stops taking passwords.
-    const script = renderScript({ secrets, site: place.site, cert: place.cert, theme, keysOnly: Boolean(where.target.password), language });
+    const script = renderScript({ secrets, site: place.site, cert: place.cert, theme, keysOnly: Boolean(where.target.password), bucket, language });
     log('connecting');
     await runScript(where.target, script, (line) => {
       if (line.startsWith('urna-abierta: ')) log(`server:${line.slice('urna-abierta: '.length)}`);
@@ -150,7 +155,7 @@ export async function install(request: InstallRequest, log: (line: string) => vo
       log(`fingerprint:${seen}`);
     });
   } else {
-    url = await createInCloud(cloudFor(where), secrets, theme, log, language);
+    url = await createInCloud(cloudFor(where), secrets, theme, log, language, bucket);
   }
   const healthy = await waitForHealth(url, log);
   if (!healthy) log('slow');

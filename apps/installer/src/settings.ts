@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import ssh2 from 'ssh2';
 import { ageKeyPair } from '../../server/src/age.ts';
 import { assetText } from './assets.ts';
+import { bucketSettings, type Bucket } from './bucket.ts';
 
 export const VERSION = process.env.URNA_VERSION ?? 'latest';
 
@@ -87,6 +88,11 @@ export interface ScriptSettings {
   extraEnv?: string[];
   /** The person came in with a password the first time: from then on the server takes only keys. */
   keysOnly?: boolean;
+  /**
+   * Where the server sends its backups and photos. Its key does travel in the block, unlike what the server makes for
+   * itself: it opens nothing, because everything gets there encrypted, and whoever sees the block already rules the server.
+   */
+  bucket?: Bucket;
   /** The language of the installer's screens: «urna» answers in it on the server. Without it, it follows the server's system. */
   language?: 'es' | 'en';
 }
@@ -125,7 +131,7 @@ export function withoutComments(script: string): string {
 }
 
 /** One block that does the whole installation: what runs over SSH, and what gets pasted when creating a server. */
-export function renderScript({ secrets, site, cert, theme, images: chosen = images(), imagesTar, extraEnv = [], keysOnly = false, language }: ScriptSettings): string {
+export function renderScript({ secrets, site, cert, theme, images: chosen = images(), imagesTar, extraEnv = [], keysOnly = false, bucket, language }: ScriptSettings): string {
   if (extraEnv.some((line) => !/^[A-Z_]+=/.test(line) || !SAFE_VALUE.test(line.slice(line.indexOf('=') + 1)))) throw new Error('unsafe extra setting');
   // Only the public key: the server and the cloud's copy of this text can make backups, never open them.
   const settings = [
@@ -140,6 +146,7 @@ export function renderScript({ secrets, site, cert, theme, images: chosen = imag
     ...(imagesTar ? [assign('URNA_IMAGES_TAR', imagesTar)] : []),
     ...(secrets.adminKey ? [assign('URNA_ADMIN_KEY', publicKeyBody(secrets.adminKey.public))] : []),
     ...(keysOnly && secrets.adminKey ? [assign('URNA_SOLO_LLAVES', 'si')] : []),
+    ...(bucket ? bucketSettings(bucket).map(([name, value]) => assign(name, value)) : []),
     ...(language === 'es' || language === 'en' ? [assign('URNA_IDIOMA', language)] : []),
     ...(extraEnv.length ? [`URNA_EXTRA_ENV='${extraEnv.join('\n')}'`] : []),
   ];

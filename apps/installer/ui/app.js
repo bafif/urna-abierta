@@ -57,6 +57,7 @@
     where: 'cloud',
     provider: 'oracle',
     form: {},
+    copies: 'server',
     vision: 'local',
     phones: 'only',
     theme: 'aula',
@@ -99,7 +100,7 @@
 
   function rail() {
     const steps = [['where', 0], ['vision', 1], ['theme', 2], ['install', 3]];
-    const order = { hello: 0, where: 0, cloud: 0, ssh: 0, text: 0, local: 0, vision: 1, theme: 2, progress: 3, paste: 3, failed: 3, done: 4 };
+    const order = { hello: 0, where: 0, cloud: 0, ssh: 0, text: 0, local: 0, copies: 0, vision: 1, theme: 2, progress: 3, paste: 3, failed: 3, done: 4 };
     const now = order[state.screen];
     return `<aside class="riel"><div class="marca-app">${LOGO}<span>Urna Abierta</span></div>
       <ol class="plan">${steps.map(([key, index]) => {
@@ -151,17 +152,24 @@
         <div class="doble">${field('sshPassword', t('ssh.password'), { type: 'password' })}${field('sshPort', t('ssh.port'), { value: '22' })}</div><p class="aclara">${t('ssh.password.text')}</p></div>`,
       next: [state.busy ? 'ssh.checking' : 'next', 'sshNext'], back: 'where',
     }),
-    text: () => ({ eyebrow: t('step1'), title: t('text.title'), text: t('text.text'), body: '', next: ['next', 'vision'], back: 'where' }),
+    text: () => ({ eyebrow: t('step1'), title: t('text.title'), text: t('text.text'), body: '', next: ['next', 'copies'], back: 'where' }),
     local: () => ({
       eyebrow: t('step1'), title: t('local.title'), text: t('local.text'),
       body: state.engine ? `<p class="resultado bien">${icon('tilde')}${t('local.ok', { engine: escape(state.engine) })}</p>
         <div class="opciones" role="radiogroup">${option('only', t('local.only'), t('local.only.text'), state.phones, 'phones')}${option('phones', t('local.phones'), t('local.phones.text'), state.phones, 'phones')}</div>` : state.engine === null ? `<p class="problema" role="alert">${t('local.none')}</p><button class="enlace" data-action="findEngine">${t('local.retry')}</button>` : '',
       next: ['next', 'vision'], disabled: !state.engine, back: 'where',
     }),
+    copies: () => ({
+      eyebrow: t('step1'), title: t('copies.title'), text: t('copies.text'),
+      body: `<div class="opciones" role="radiogroup">${option('server', t('copies.server'), t('copies.server.text'), state.copies, 'copies')}${option('bucket', t('copies.bucket'), t('copies.bucket.text'), state.copies, 'copies')}</div>
+        ${state.copies === 'bucket' ? `<div class="campos">${field('bucketEndpoint', t('copies.endpoint'))}<div class="doble">${field('bucketName', t('copies.name'))}${field('bucketRegion', t('copies.region'))}</div>${field('bucketKey', t('copies.key'))}${field('bucketSecret', t('copies.secret'), { type: 'password' })}</div>
+          <p class="aclara">${t('copies.note')} <a class="enlace ayuda-enlace" href="${GUIDE[state.language]}#${t('copies.guide.anchor')}" target="_blank" rel="noreferrer">${t('cloud.guide')}</a></p>` : ''}`,
+      next: [state.busy ? 'copies.checking' : 'next', 'copiesNext'], back: 'whereBack',
+    }),
     vision: () => ({
       eyebrow: t('step2'), title: t('vision.title'),
       body: `<div class="opciones" role="radiogroup">${option('local', t('vision.local'), t('vision.local.text'), state.vision, 'vision')}${option('ai', t('vision.ai'), t('vision.ai.text'), state.vision, 'vision', true)}${option('later', t('vision.later'), t('vision.later.text'), state.vision, 'vision')}</div>`,
-      next: ['next', 'theme'], back: 'whereBack',
+      next: ['next', 'theme'], back: 'visionBack',
     }),
     theme: () => ({
       eyebrow: t('step3'), title: t('theme.title'), text: t('theme.text'),
@@ -289,6 +297,8 @@
     ...(state.form.sshPassword ? { password: state.form.sshPassword } : {}),
   });
 
+  const typedBucket = () => ({ endpoint: state.form.bucketEndpoint, name: state.form.bucketName, region: state.form.bucketRegion, accessKeyId: state.form.bucketKey, secretAccessKey: state.form.bucketSecret });
+
   function request() {
     const where = {
       cloud: () => ({ kind: 'cloud', provider: state.provider, credentials: cloudCredentials() }),
@@ -296,7 +306,7 @@
       text: () => ({ kind: 'text' }),
       local: () => ({ kind: 'local', phones: state.phones === 'phones' }),
     }[state.where]();
-    return { where, theme: state.theme, vision: state.vision, language: state.language, ...(state.custom ? { customTheme: state.custom } : {}) };
+    return { where, theme: state.theme, vision: state.vision, language: state.language, ...(state.where !== 'local' && state.copies === 'bucket' ? { bucket: typedBucket() } : {}), ...(state.custom ? { customTheme: state.custom } : {}) };
   }
 
   async function follow() {
@@ -328,13 +338,15 @@
       go(state.where);
     },
     whereBack: () => go(state.where),
+    // Tried on this computer, there are no backups to ask about.
+    visionBack: () => go(state.where === 'local' ? 'local' : 'copies'),
     cloudNext: () => {
       if (!cloudCredentials()) {
         state.problem = { key: 'cloud.invalid' };
         render();
         return;
       }
-      go('vision');
+      go('copies');
     },
     sshNext: async () => {
       state.busy = true;
@@ -343,10 +355,21 @@
       const { result } = await post('check-ssh', { address: state.form.address ?? '', target: sshTarget() });
       state.busy = false;
       if (result === 'ok') {
-        go('vision');
+        go('copies');
         return;
       }
       state.problem = { key: `ssh.${result}` };
+      render();
+    },
+    copiesNext: async () => {
+      if (state.copies === 'server') return go('vision');
+      state.busy = true;
+      state.problem = '';
+      render();
+      const { result } = await post('check-bucket', typedBucket());
+      state.busy = false;
+      if (result === 'ok') return go('vision');
+      state.problem = { key: `copies.${result}` };
       render();
     },
     install: async () => {
@@ -458,7 +481,7 @@
   document.addEventListener('click', async (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    const { go: target, where, provider, vision, theme, phones, action } = button.dataset;
+    const { go: target, where, provider, vision, theme, phones, copies, action } = button.dataset;
     if (where) state.where = where;
     if (provider) {
       state.provider = provider;
@@ -467,7 +490,9 @@
     if (vision) state.vision = vision;
     if (theme) state.theme = theme;
     if (phones) state.phones = phones;
-    if (where || provider || vision || theme || phones) return render();
+    if (copies) state.copies = copies;
+    if (copies) state.problem = '';
+    if (where || provider || vision || theme || phones || copies) return render();
     if (action === 'language') {
       state.language = state.language === 'es' ? 'en' : 'es';
       // Remembered on this computer: the next time the installer opens, it opens in this one.

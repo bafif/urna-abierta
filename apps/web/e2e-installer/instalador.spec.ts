@@ -58,7 +58,37 @@ test('a cloud without its data does not move on, and each one asks for its own',
   await expect(page.getByRole('alert')).toContainText('Faltan datos');
   await page.locator('textarea').fill('{"client_email":"a@b","private_key":"k","project_id":"p"}');
   await button(page, 'Seguir').click();
+  await expect(page.getByRole('heading')).toHaveText('¿Dónde quedan las copias de seguridad?');
+  await button(page, 'Seguir').click();
   await expect(page.getByRole('heading')).toHaveText('¿Cómo leemos los padrones escaneados?');
+});
+
+test('the backups can go to a storage too, and one that does not answer is said right there', async ({ page }) => {
+  await toWhere(page);
+  await page.getByRole('radio', { name: /pegar un texto/ }).click();
+  await button(page, 'Seguir').click();
+  await button(page, 'Seguir').click();
+  await expect(page.getByRole('heading')).toHaveText('¿Dónde quedan las copias de seguridad?');
+  await expect(page.getByRole('radio', { name: /^En el servidor/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-field]')).toHaveCount(0);
+  await page.getByRole('radio', { name: /almacenamiento en la nube/ }).click();
+  await page.locator('[data-field="bucketEndpoint"]').fill('https://127.0.0.1:9');
+  await button(page, 'Seguir').click();
+  await expect(page.getByRole('alert')).toContainText('Falta un dato');
+  await page.locator('[data-field="bucketName"]').fill('copias-de-prueba');
+  await page.locator('[data-field="bucketKey"]').fill('CLAVEDEPRUEBA');
+  await page.locator('[data-field="bucketSecret"]').fill('secreto-de-prueba');
+  await button(page, 'Seguir').click();
+  await expect(page.getByRole('alert')).toContainText('No pudimos llegar', { timeout: 20_000 });
+  // What was typed stays, to correct it.
+  await expect(page.locator('[data-field="bucketName"]')).toHaveValue('copias-de-prueba');
+  await page.screenshot({ path: '/salida/instalador-copias.png' }).catch(() => undefined);
+  await page.getByRole('radio', { name: /^En el servidor/ }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await button(page, 'Seguir').click();
+  await expect(page.getByRole('heading')).toHaveText('¿Cómo leemos los padrones escaneados?');
+  await button(page, 'Volver').click();
+  await expect(page.getByRole('heading')).toHaveText('¿Dónde quedan las copias de seguridad?');
 });
 
 test('a server it cannot reach is said right there, not at the end', async ({ page }) => {
@@ -79,6 +109,7 @@ test('every theme can be seen in light and dark before choosing', async ({ page 
   await page.getByRole('radio', { name: /pegar un texto/ }).click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
+  await button(page, 'Seguir').click();
   await expect(page.getByRole('radio', { name: /Con mi propia IA/ })).toBeDisabled();
   // It says what each option really means: the reader is a separate download, and a spreadsheet needs nothing else.
   await expect(page.getByRole('radio', { name: /En esta computadora/ })).toContainText('se baja aparte');
@@ -96,6 +127,7 @@ test('every theme can be seen in light and dark before choosing', async ({ page 
 test('your own theme comes from a file: it is checked, and one that cannot be read does not get in', async ({ page }) => {
   await toWhere(page);
   await page.getByRole('radio', { name: /pegar un texto/ }).click();
+  await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
@@ -122,6 +154,7 @@ test('your own theme comes from a file: it is checked, and one that cannot be re
 test('the fonts come inside the same file, and the preview already uses them', async ({ page }) => {
   await toWhere(page);
   await page.getByRole('radio', { name: /pegar un texto/ }).click();
+  await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
@@ -152,6 +185,7 @@ test('the fonts come inside the same file, and the preview already uses them', a
 test('pasting a text: it gives the block, with its keys, and waits for the address', async ({ page }) => {
   await toWhere(page);
   await page.getByRole('radio', { name: /pegar un texto/ }).click();
+  await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();
   await button(page, 'Seguir').click();

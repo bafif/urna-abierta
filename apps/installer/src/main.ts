@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { asset } from './assets.ts';
 import { themeProblems, themeProblemText } from '../../../packages/domain/src/theme-check.ts';
+import { bucketFor, checkBucket } from './bucket.ts';
 import { CloudFailure, install, uploadTheme, waitForHealth, type InstallRequest, type InstallResult } from './job.ts';
 import { findEngine } from './local.ts';
 import { siteFor, VERSION } from './settings.ts';
@@ -109,6 +110,15 @@ async function api(path: string, request: IncomingMessage, response: ServerRespo
       const { message } = error as Error;
       return send(response, 200, { result: message === 'host_changed' ? 'host_changed' : 'cannot_connect', detail: message });
     }
+  }
+  if (path === 'check-bucket') {
+    let bucket;
+    try {
+      bucket = bucketFor(body);
+    } catch (error) {
+      return send(response, 200, { result: (error as Error).message.replace('bucket_', '') });
+    }
+    return send(response, 200, await checkBucket(bucket));
   }
   if (path === 'install') {
     if (job && !job.finished) return send(response, 409, { error: 'already_running' });

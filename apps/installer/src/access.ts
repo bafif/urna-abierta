@@ -10,6 +10,8 @@ export interface Access {
   /** As `ssh` shows it, when the installer connected itself. */
   fingerprint?: string;
   key: string;
+  /** Where the backups go too. Its key stays out: the provider gives another one. */
+  bucket?: { endpoint: string; name: string; folder: string };
 }
 
 const PLACEHOLDER = { es: 'LA-DIRECCIÓN-DE-TU-SERVIDOR', en: 'YOUR-SERVER-ADDRESS' };
@@ -26,6 +28,7 @@ export function readme(access: Access, language: 'es' | 'en'): string {
         `Dirección: ${access.address || PLACEHOLDER.es}`,
         ...(access.setupLink ? [`Link para crear tu cuenta: ${access.setupLink} (sirve una sola vez)`] : []),
         `Llave de recuperación: ${access.recoveryKey} (la única que abre tus copias de seguridad; el servidor no la tiene)`,
+        ...(access.bucket ? [`Las copias también están en: ${access.bucket.endpoint}, bucket ${access.bucket.name}, carpeta ${access.bucket.folder}backups/`] : []),
         '',
         'CÓMO ENTRAR AL SERVIDOR',
         `Usuario: ${access.user}`,
@@ -44,6 +47,7 @@ export function readme(access: Access, language: 'es' | 'en'): string {
         `Address: ${access.address || PLACEHOLDER.en}`,
         ...(access.setupLink ? [`Link to create your account: ${access.setupLink} (works once)`] : []),
         `Recovery key: ${access.recoveryKey} (the only one that opens your backups; the server does not have it)`,
+        ...(access.bucket ? [`The backups are also in: ${access.bucket.endpoint}, bucket ${access.bucket.name}, folder ${access.bucket.folder}backups/`] : []),
         '',
         'HOW TO GET INTO THE SERVER',
         `User: ${access.user}`,
