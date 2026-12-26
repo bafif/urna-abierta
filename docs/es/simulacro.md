@@ -80,12 +80,12 @@ Lo más importante de todo el simulacro. Solo en el segundo.
 
 Cómo se usa cada herramienta está en la guía de [datos personales](datos-personales.md).
 
-- [ ] Una persona pide sus datos. En **Pedidos de personas**, buscala, tocá «Bajar todo lo que tenemos», corregí su documento, anotá un
-      consentimiento y borrá sus datos. Medí cuánto tardó cada cosa: los plazos de la ley son de 10 días corridos y 5 hábiles. ¿Lo que se
-      bajó se entiende sin explicación?
-- [ ] En **Registro** aparecen la búsqueda, la descarga, la corrección, el consentimiento y el borrado, con quién lo hizo.
-- [ ] En **Registro**, escribí el apellido de esa persona: tiene que quedar todo lo de ella, con cuántas veces se vieron y se cambiaron
-      sus datos. Bajalo en planilla.
+- [ ] Una persona pide sus datos. En **Pedidos de personas**, buscala, tocá «Bajar todo lo que tenemos», corregí su documento y anotá un
+      consentimiento. ¿Lo que se bajó se entiende sin explicación?
+- [ ] En **Registro**, escribí su apellido: tiene que aparecer todo lo de ella, con quién lo hizo y cuántas veces se vieron y se
+      cambiaron sus datos. Bajalo en planilla.
+- [ ] Borrá sus datos. En **Registro** queda la línea del borrado, sin su nombre, y su apellido ya no encuentra nada.
+- [ ] Medí cuánto tardó cada cosa: los plazos de la ley son de 10 días corridos y 5 hábiles.
 - [ ] Anotale un consentimiento a alguien con una marca en el semáforo, y después **Retiró su consentimiento**: su marca se tiene que
       borrar en ese momento.
 - [ ] Desde «Anotar quién nos vota», creá una categoría del semáforo marcada como sensible y anotá a alguien con ella. Quien tiene

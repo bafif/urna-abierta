@@ -80,12 +80,12 @@ The most important part of the whole drill. Only in the second.
 
 How each tool is used is in the [personal data](personal-data.md) guide.
 
-- [ ] A person asks for their data. In **Requests from people**, find them, tap “Download everything we hold”, correct their document,
-      record a consent and erase their data. Measure how long each step took: the law's deadlines are 10 calendar days and 5 business
-      days. Can what was downloaded be understood without explanation?
-- [ ] The **Log** shows the search, the download, the correction, the consent and the erasure, with who did each.
-- [ ] In the **Log**, type that person's surname: everything about them has to stay, with how many times their data was seen and changed.
-      Download it as a spreadsheet.
+- [ ] A person asks for their data. In **Requests from people**, find them, tap “Download everything we hold”, correct their document and
+      record a consent. Can what was downloaded be understood without explanation?
+- [ ] In the **Log**, type their surname: everything about them has to show, with who did it and how many times their data was seen and
+      changed. Download it as a spreadsheet.
+- [ ] Erase their data. The **Log** keeps the line of the erasure, without their name, and their surname no longer finds anything.
+- [ ] Measure how long each step took: the law's deadlines are 10 calendar days and 5 business days.
 - [ ] Record a consent for someone with a traffic light mark, then **They took their consent back**: their mark has to go right then.
 - [ ] From “Note who votes for us”, create a traffic light category marked as sensitive and note someone with it. Whoever has that
       task sees it, and the log says “Looked at sensitive categories”. Nobody else must see it: not coordination, not a district

@@ -17,8 +17,9 @@ In “Let’s create your account” you type your name and phone, tick “I und
 and for complying with the personal data law” and tap “Start”. That box is the acceptance of responsibility: the
 [personal data](personal-data.md) guide explains it.
 
-- **If you opened the address without that link,** the app also asks for the “Installation code”. It is on the server, in the line
-  `URNA_SETUP_CODE` of `/opt/urna-abierta/.env`.
+- **If you opened the address without that link,** the app also asks for the “Installation code”. Use the “Link to create your
+  account” in the access file you downloaded when installing: it already carries it. The server does not keep that code, only a digest it
+  cannot be taken out of.
 - **Only the first account is created this way.** Everyone else gets in with an invitation.
 - **Do it in the browser you will use,** because your access stays in that browser. If you clear its data or lose it, only another person
   with the task “Coordinate with me” can send you a new invitation. That is why it pays to add a second trusted person with that task as
@@ -179,7 +180,7 @@ You notice because nobody can get in, phones pile up items “not sent” and th
    | `FAIL   disk: N MB left` | Download the latest backup from the app and delete old backups from `/opt/urna-abierta/copias` |
    | `FAIL   backups: there is no recent one` | `sudo urna copia` |
    | `FAIL   backups in the bucket` | `sudo urna copia`, and look at what it says. [Backups off the server](servers.md#backups-off-the-server) explains it |
-   | `FAIL   clock` | `sudo timedatectl set-ntp true`. Without the right time, the certificate and the codes fail |
+   | `FAIL   clock` | On Alpine, `sudo rc-service chronyd restart`; elsewhere, `sudo timedatectl set-ntp true`. Without the right time, the certificate and the codes fail |
    | `FAIL   certificate`, and `wait   the server answers: without a certificate` | Open ports 80 and 443 in the cloud, as the [servers guide](servers.md#without-giving-the-installer-any-key) says. Everything keeps running, and the certificate arrives by itself; if the ports were closed for long it can take hours, and `urna reiniciar` asks for it again at once |
    | `FAIL   photos` | [Photos in S3 storage](servers.md#photos-in-s3-storage) explains it |
 

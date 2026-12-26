@@ -17,8 +17,9 @@ En «Vamos a crear tu cuenta» escribís tu nombre y tu teléfono, marcás «Ent
 carguen acá y de cumplir la ley de datos personales» y tocás «Empezar». Esa casilla es la aceptación de la responsabilidad: la explica la
 guía de [datos personales](datos-personales.md).
 
-- **Si abriste la dirección sin ese link,** la app te pide también el «Código de instalación». Está en el servidor, en la línea
-  `URNA_SETUP_CODE` de `/opt/urna-abierta/.env`.
+- **Si abriste la dirección sin ese link,** la app te pide también el «Código de instalación». Usá el «Link para crear tu
+  cuenta» del archivo de acceso que bajaste al instalar: ya lo trae puesto. El servidor no guarda ese código, solo un resumen del que no
+  se puede sacar.
 - **Solo la primera cuenta se crea así.** Las demás personas entran con una invitación.
 - **Hacelo en el navegador que vas a usar,** porque tu acceso queda en ese navegador. Si borrás sus datos o lo perdés, solo otra persona
   con la tarea «Coordinar conmigo» te puede mandar una invitación nueva. Por eso conviene sumar a una segunda persona de confianza con esa
@@ -178,7 +179,7 @@ Se nota porque nadie puede entrar, los teléfonos juntan cosas «sin enviar» y 
    | `FALLA  disco: quedan N MB` | Bajá la última copia desde la app y borrá copias viejas de `/opt/urna-abierta/copias` |
    | `FALLA  copias: no hay una reciente` | `sudo urna copia` |
    | `FALLA  copias en el bucket` | `sudo urna copia`, y fijate qué dice. Lo explica [Copias fuera del servidor](servidores.md#copias-fuera-del-servidor) |
-   | `FALLA  hora` | `sudo timedatectl set-ntp true`. Sin la hora bien, fallan el certificado y los códigos |
+   | `FALLA  hora` | En Alpine, `sudo rc-service chronyd restart`; en los demás, `sudo timedatectl set-ntp true`. Sin la hora bien, fallan el certificado y los códigos |
    | `FALLA  certificado`, y `espera el servidor responde: sin certificado` | Abrí los puertos 80 y 443 en la nube, como dice la [guía de servidores](servidores.md#sin-darle-ninguna-clave-al-instalador). Todo sigue andando, y el certificado llega solo; si los puertos estuvieron cerrados mucho tiempo puede tardar horas, y «urna reiniciar» lo pide de nuevo enseguida |
    | `FALLA  fotos` | Lo explica [Fotos en un almacenamiento S3](servidores.md#fotos-en-un-almacenamiento-s3) |
 
