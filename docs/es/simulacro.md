@@ -111,8 +111,8 @@ Cómo se usa cada herramienta está en la guía de [datos personales](datos-pers
 
       Si da más, es un error de la app: anotalo y avisá como dice la [política de seguridad](../../SECURITY.md).
 
-- [ ] Borrá las copias de seguridad anteriores a la purga, en el servidor y en tu computadora, como dice
-      [Las copias de seguridad](datos-personales.md#las-copias-de-seguridad).
+- [ ] Corré `sudo urna copia` en el servidor: borra las copias anteriores a la purga. Las que bajaste a tu computadora borralas vos, como
+      dice [Las copias de seguridad](datos-personales.md#las-copias-de-seguridad).
 - [ ] Borrá el servidor. Revisá en la consola de la nube que no quede nada cobrando.
 
 ## Lo que hay que anotar

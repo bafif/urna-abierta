@@ -122,8 +122,8 @@ En la misma pantalla de la persona, en «Consentimiento», cargás la «Fecha» 
   partido». La app guarda solo la fecha y el medio: la prueba se guarda aparte.
 - **Qué decirle al pedírselo.** Para qué se usa, que el responsable es el partido, que puede negarse, y cómo pedir ver, corregir o borrar
   sus datos.
-- **Si lo retira.** Que alguien con la tarea del semáforo le saque la categoría con «Sacarle la categoría», o usá «Borrar sus datos», que
-  también borra la marca.
+- **Si lo retira.** En **Pedidos de personas**, buscala y tocá «Retiró su consentimiento». La app anota cuándo y cómo lo pidió, y borra en
+  ese momento su marca del semáforo.
 
 ## El semáforo y las categorías sensibles
 
@@ -152,37 +152,35 @@ marcas para siempre? Quedan solo los totales. No se puede deshacer.» La elecci�
 | Las marcas del semáforo y los consentimientos | Las fotos de las actas |
 | Quién votó y a qué hora | El equipo: nombre y teléfono de cada persona |
 | | El registro, que nombra a cada persona por una referencia que ya no lleva a nadie |
-| | Las copias de seguridad hechas antes, hasta que se renuevan |
+| | Las copias de seguridad hechas antes, hasta la próxima copia |
 
-- **Decidí la fecha antes de la elección,** con el abogado: por ejemplo, cuando ya no quede ningún reclamo posible sobre el resultado. La
-  app no te lo recuerda, así que anotala en tu calendario.
+- **Decidí la fecha antes de la elección,** con el abogado: por ejemplo, cuando ya no quede ningún reclamo posible sobre el resultado. Si
+  elegís un plazo en la elección, la app avisa desde una semana antes. Nada se borra solo.
 - **El equipo no se borra al purgar.** Cuando ya no lo necesites, sacá a cada persona con «Sacar del equipo». Eso corta su acceso, pero su
   nombre y su teléfono quedan en la base hasta que borres el servidor.
 - **Si el servidor era solo para esta elección,** borrarlo es lo más completo: lo explica la
-  [guía de servidores](servidores.md#cuando-termina-la-elección).
+  guía para [mantener el servidor](mantenimiento.md#cuando-termina-la-elección).
 
 ## Las copias de seguridad
 
 El servidor hace una copia cada 6 horas, cifrada con la llave pública de tu instalación, que solo abre la llave de recuperación que
-guardás vos, y guarda las últimas 28: una semana. Están en el mismo
-servidor, en `/opt/urna-abierta/copias`, y la app no las puede borrar. Si configuraste un almacenamiento S3, cada copia va también a la
-carpeta `backups/` del bucket, que guarda las 28 más nuevas (lo explica la [guía de servidores](servidores.md#copias-fuera-del-servidor)).
-Cada copia lleva toda la base, las fotos del disco y la clave que abre las categorías sensibles.
+guardás vos, y guarda las últimas 28: una semana. Están en el mismo servidor, en `/opt/urna-abierta/copias`, y la app no las puede borrar.
+Si configuraste un almacenamiento S3, cada copia va también a la carpeta `backups/` del bucket, que guarda las 28 más nuevas (lo explica
+[Una copia fuera del servidor](mantenimiento.md#una-copia-fuera-del-servidor)). Cada copia lleva toda la base, las fotos del disco y la
+clave que abre las categorías sensibles.
 
-**Purgar o borrar a una persona no toca las copias.** Sus datos siguen ahí hasta que esas copias se renuevan, una semana después, y en
-cada copia que bajaste a una computadora, para siempre.
+**Purgar renueva las copias.** La primera copia que el servidor hace después de purgar borra las anteriores, también las del bucket: en 6
+horas como mucho ya no se puede volver al estado de antes. Si lo vas a necesitar, bajá una copia antes de purgar. Si no querés esperar,
+entrá al servidor y corré `sudo urna copia`.
 
-Para no esperar esa semana, después de purgar y de comprobar que no vas a necesitar volver atrás:
+Para borrar las del bucket, la clave de acceso necesita [permiso de listarlo](mantenimiento.md#los-permisos-de-la-clave). Si no lo tiene,
+borralas desde la página del proveedor.
 
-1. Entrá por SSH al servidor y listá las copias: `sudo ls -l /opt/urna-abierta/copias`. La hora del nombre está en UTC: tres horas más
-   que en Argentina.
-2. Borrá las anteriores a la purga, una por una: `sudo rm /opt/urna-abierta/copias/urna-AAAAMMDD-HHMMSS.tar.gpg`. Si las copias van a un
-   bucket, borralas también ahí, desde la página del proveedor.
-3. Hacé una copia nueva, ya sin datos personales: `sudo urna copia`.
-4. Borrá las copias que bajaste desde la app, de tu computadora y de cualquier nube o papelera donde las hayas puesto.
+**Borrar a una sola persona no toca las copias.** Sus datos siguen ahí hasta que se renuevan, una semana después.
 
-La contracara: sin esas copias no podés volver al estado de antes de purgar. Cuántas copias se guardan se cambia con la línea
-`URNA_BACKUPS_KEPT` de `/opt/urna-abierta/.env`.
+**Las que bajaste las borrás vos,** de tu computadora y de cualquier nube o papelera donde las hayas puesto.
+
+Cuántas copias se guardan se cambia con la línea `URNA_BACKUPS_KEPT` de `/opt/urna-abierta/.env`.
 
 Si restaurás una copia anterior al borrado de una persona, esa persona vuelve: borrala de nuevo, con la constancia del pedido que ya
 tenías.

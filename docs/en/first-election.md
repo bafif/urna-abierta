@@ -3,7 +3,7 @@
 [Español](../es/primera-eleccion.md) · [Back to the README](../../README.en.md)
 
 What to do from the moment the installer finishes until you erase the data, and what to do when something fails. What is between quotes
-is what the app says, word for word, in English. How to create and maintain the server is in the [servers guide](servers.md), and what
+is what the app says, word for word, in English. The server has its own guides, to [create it](servers.md) and to [maintain it](maintenance.md), and what
 the law asks, in the [personal data](personal-data.md) one.
 
 Before using it in a real election, run a [drill](drill.md).
@@ -157,7 +157,7 @@ undone. What is kept, what happens to the backups and how to delete them is in
 [Purging after the election](personal-data.md#purging-after-the-election).
 
 Then remove from the team whoever no longer needs it, and if the server was only for this election, follow
-[When the election is over](servers.md#when-the-election-is-over).
+[When the election is over](maintenance.md#when-the-election-is-over).
 
 ## When something fails
 
@@ -171,7 +171,7 @@ You notice because nobody can get in, phones pile up items “not sent” and th
 1. Open the address from a computer with internet. If it does not load, the problem is the server.
 2. Connect over SSH and run `sudo urna estado`. Each line says `ok`, `note`, `wait` or `FAIL`, and what to do. A `note` is not a
    failure: it is worth knowing, but everything works. It answers in the language of the installer, or in the server's (see
-   [Maintaining it](servers.md#maintaining-it)); in Spanish those words are `bien`, `aviso`, `espera` and `FALLA`:
+   [The commands](maintenance.md#the-commands)); in Spanish those words are `bien`, `aviso`, `espera` and `FALLA`:
 
    | It says | What to do |
    |---|---|
@@ -179,10 +179,10 @@ You notice because nobody can get in, phones pile up items “not sent” and th
    | `FAIL   the server answers: it does not answer` | Look at what the server said last, with the command below |
    | `FAIL   disk: N MB left` | Download the latest backup from the app and delete old backups from `/opt/urna-abierta/copias` |
    | `FAIL   backups: there is no recent one` | `sudo urna copia` |
-   | `FAIL   backups in the bucket` | `sudo urna copia`, and look at what it says. [Backups off the server](servers.md#backups-off-the-server) explains it |
+   | `FAIL   backups in the bucket` | `sudo urna copia`, and look at what it says. [A backup off the server](maintenance.md#a-backup-off-the-server) explains it |
    | `FAIL   clock` | On Alpine, `sudo rc-service chronyd restart`; elsewhere, `sudo timedatectl set-ntp true`. Without the right time, the certificate and the codes fail |
    | `FAIL   certificate`, and `wait   the server answers: without a certificate` | Open ports 80 and 443 in the cloud, as the [servers guide](servers.md#without-giving-the-installer-any-key) says. Everything keeps running, and the certificate arrives by itself; if the ports were closed for long it can take hours, and `urna reiniciar` asks for it again at once |
-   | `FAIL   photos` | [Photos in S3 storage](servers.md#photos-in-s3-storage) explains it |
+   | `FAIL   photos` | [Photos and backups in S3 storage](maintenance.md#photos-and-backups-in-s3-storage) explains it |
 
    To see what the server said last:
 
@@ -194,7 +194,7 @@ You notice because nobody can get in, phones pile up items “not sent” and th
    `/opt/urna-abierta/.env`: fix it and run `sudo urna reiniciar`.
 3. If you cannot connect over SSH, check in the cloud console that the machine is on, and restart it from there. Everything comes back by
    itself after a restart. Oracle may reclaim free machines that are not used, and the AWS free account closes when the plan ends.
-4. If the machine is lost, install a new one and restore the latest backup, as [Maintaining it](servers.md#maintaining-it) says. If the
+4. If the machine is lost, install a new one and restore the latest backup, as [Restoring a backup](maintenance.md#restoring-a-backup) says. If the
    address changes, each poll watcher has to prepare the table again, and what they had not sent stays on their phone with no way out.
    That is why moving servers during the vote is not a good idea.
 
@@ -247,7 +247,7 @@ Do not tell anyone to go on anyway. That warning may be someone in the middle, a
 - **“That code is not right”** when confirming with the authenticator app: it is almost always the phone's time. Have them set it to
   automatic.
 - **You lost your own access:** another person with “Coordinate with me” sends you a new invitation. If nobody else has that task, get
-  into the server and run `sudo urna invitar "your name"` (details in the [servers guide](servers.md#maintaining-it)). So as not to get
+  into the server and run `sudo urna invitar "your name"` (details in [The commands](maintenance.md#the-commands)). So as not to get
   there, add someone else to coordination, or get in from your phone too.
 
 ## Limits of this version

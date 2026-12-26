@@ -6,6 +6,10 @@
     es: 'https://github.com/bafif/urna-abierta/blob/main/docs/es/servidores.md',
     en: 'https://github.com/bafif/urna-abierta/blob/main/docs/en/servers.md',
   };
+  const UPKEEP = {
+    es: 'https://github.com/bafif/urna-abierta/blob/main/docs/es/mantenimiento.md',
+    en: 'https://github.com/bafif/urna-abierta/blob/main/docs/en/maintenance.md',
+  };
 
   /** What usually causes each failure, from the code at the start of what the installer or the server said. */
   const WHY = [
@@ -163,7 +167,7 @@
       eyebrow: t('step1'), title: t('copies.title'), text: t('copies.text'),
       body: `<div class="opciones" role="radiogroup">${option('server', t('copies.server'), t('copies.server.text'), state.copies, 'copies')}${option('bucket', t('copies.bucket'), t('copies.bucket.text'), state.copies, 'copies')}</div>
         ${state.copies === 'bucket' ? `<div class="campos">${field('bucketEndpoint', t('copies.endpoint'))}<div class="doble">${field('bucketName', t('copies.name'))}${field('bucketRegion', t('copies.region'))}</div>${field('bucketKey', t('copies.key'))}${field('bucketSecret', t('copies.secret'), { type: 'password' })}</div>
-          <p class="aclara">${t('copies.note')} <a class="enlace ayuda-enlace" href="${GUIDE[state.language]}#${t('copies.guide.anchor')}" target="_blank" rel="noreferrer">${t('cloud.guide')}</a></p>` : ''}`,
+          <p class="aclara">${t('copies.note')} <a class="enlace ayuda-enlace" href="${UPKEEP[state.language]}#${t('copies.guide.anchor')}" target="_blank" rel="noreferrer">${t('cloud.guide')}</a></p>` : ''}`,
       next: [state.busy ? 'copies.checking' : 'next', 'copiesNext'], back: 'whereBack',
     }),
     vision: () => ({

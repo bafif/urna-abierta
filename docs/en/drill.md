@@ -108,7 +108,8 @@ How each tool is used is in the [personal data](personal-data.md) guide.
       ```
 
       If it gives more, it is a bug in the app: write it down and report it as the [security policy](../../SECURITY.en.md) says.
-- [ ] Delete the backups from before the purge, on the server and on your computer, as [Backups](personal-data.md#backups) says.
+- [ ] Run `sudo urna copia` on the server: it deletes the backups from before the purge. The ones you downloaded to your computer are yours
+      to delete, as [Backups](personal-data.md#backups) says.
 - [ ] Delete the server. Check in the cloud console that nothing is left charging.
 
 ## What to write down

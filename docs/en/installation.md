@@ -44,6 +44,10 @@ It asks three questions and does the rest.
 | Paste a text | Paste a block when creating the server, without giving the installer any credential |
 | Try it on this computer | Podman or Docker running. To look at it or run a drill: [with phones](#trying-it-with-phones-without-a-server) |
 
+If it goes on a server, right after that you choose **where the backups stay**: only on the server, and on election days the app reminds you
+to download today's, or in cloud storage too, which the installer tests before going on.
+[A backup off the server](maintenance.md#a-backup-off-the-server) explains it.
+
 **2. How do we read scanned rolls?** On your computer, with the roll reader, which is the recommended way because a roll has people's
 data, or you decide later. Using your own AI is not available yet. The reader is a separate download and is only needed for scanned PDFs:
 see [Loading the roll](#loading-the-roll).
@@ -51,8 +55,9 @@ see [Loading the roll](#loading-the-roll).
 **3. How do you want it to look?** You choose one of the themes, seeing them first in light and dark. Each person can change it later on
 their phone. You can also [make your own](themes.md) and load it here, by dragging the file.
 
-At the end it gives you your server's address, a recovery key for the backups and the access file, with the key to get into the server and how to update it or restore a copy. Once you tick «I saved the key», it opens the app. An assistant then continues with
-the party, the team and the first election: [Your first election](first-election.md) goes through it.
+At the end it gives you your server's address, a recovery key for the backups and the access file, with the key to get into the server and
+how to update it or restore a backup. Once you tick «I saved the key», it opens the app. A wizard then continues with the party, the team
+and the first election: [Your first election](first-election.md) goes through it.
 
 **Keep that key.** It is the only thing that opens your backups, and it cannot be generated again.
 
@@ -89,8 +94,8 @@ people it understood and what changes from what was already there.
 | A scanned PDF | First open it with the [roll reader](https://github.com/bafif/urna-abierta-padrones/blob/main/README.en.md#download), which runs on your computer without sending the roll anywhere. It gives you a `.padron` file |
 | A `.padron` file | Upload it directly |
 
-Until the first version of the reader is published on its Releases page, the reader runs from a terminal: its
-[README](https://github.com/bafif/urna-abierta-padrones/blob/main/README.en.md) explains how.
+Until the first version of the reader is published, it opens from a terminal:
+[here is how](https://github.com/bafif/urna-abierta-padrones/blob/main/docs/install.md#from-a-copy-of-the-repository).
 
 An Excel spreadsheet becomes a `.padron` on your phone or computer, before it is sent to the server. If a PDF is uploaded directly, the
 app does not send it and explains how to read it.

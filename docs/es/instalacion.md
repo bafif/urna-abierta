@@ -44,6 +44,10 @@ Te hace tres preguntas y hace el resto.
 | Pegar un texto | Pegar un bloque al crear el servidor, sin darle ninguna credencial al instalador |
 | Probar en esta computadora | Podman o Docker abierto. Para mirarla o hacer un simulacro: [con teléfonos](#probar-con-teléfonos-sin-servidor) |
 
+Si va a un servidor, enseguida elegís **dónde quedan las copias de seguridad**: solo en el servidor, y los días de la elección la app
+recuerda bajar la de hoy, o también en un almacenamiento en la nube, que el instalador prueba antes de seguir. Lo explica
+[Una copia fuera del servidor](mantenimiento.md#una-copia-fuera-del-servidor).
+
 **2. ¿Cómo leemos los padrones escaneados?** En tu computadora, con el lector de padrones, que es lo recomendado porque un padrón
 trae datos de personas, o lo decidís después. Usar tu propia IA todavía no está disponible. El lector se baja aparte y solo hace falta
 para los PDF escaneados: lo explica [Cargar el padrón](#cargar-el-padrón).
@@ -51,8 +55,9 @@ para los PDF escaneados: lo explica [Cargar el padrón](#cargar-el-padrón).
 **3. ¿Cómo querés que se vea?** Elegís uno de los temas, viéndolos antes en claro y en oscuro. Cada persona lo puede cambiar después en
 su teléfono. También podés [hacer el tuyo](temas.md) y cargarlo acá, arrastrando el archivo.
 
-Al terminar te da la dirección de tu servidor, una llave de recuperación para las copias de seguridad y el archivo de acceso, con la llave para entrar al servidor y cómo actualizarlo o restaurar una copia. Cuando marcás «Ya guardé la llave», abre la app. Ahí sigue un
-asistente para el partido, el equipo y la primera elección: lo recorre [Tu primera elección](primera-eleccion.md).
+Al terminar te da la dirección de tu servidor, una llave de recuperación para las copias de seguridad y el archivo de acceso, con la llave
+para entrar al servidor y cómo actualizarlo o restaurar una copia. Cuando marcás «Ya guardé la llave», abre la app. Ahí sigue un asistente
+para el partido, el equipo y la primera elección: lo recorre [Tu primera elección](primera-eleccion.md).
 
 **Guardá esa llave.** Es lo único que abre tus copias de seguridad, y no se puede volver a generar.
 
@@ -89,8 +94,8 @@ personas entendió y qué cambia respecto de lo que ya estaba.
 | Un PDF escaneado | Primero lo abrís con el [lector de padrones](https://github.com/bafif/urna-abierta-padrones#descargar), que corre en tu computadora sin mandar el padrón a ningún lado. Te da un archivo `.padron` |
 | Un archivo `.padron` | Lo subís directo |
 
-Hasta que se publique la primera versión del lector en su página de Releases, el lector se usa desde una terminal: su
-[README](https://github.com/bafif/urna-abierta-padrones#readme) explica cómo.
+Hasta que se publique la primera versión del lector, se abre desde una terminal:
+[acá está cómo](https://github.com/bafif/urna-abierta-padrones/blob/main/docs/instalar.md#desde-una-copia-del-repo).
 
 Una planilla de Excel se convierte en `.padron` en tu teléfono o tu computadora, antes de mandarla al servidor. Si un PDF se sube
 directo, la app no lo manda y te explica cómo leerlo.

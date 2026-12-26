@@ -3,7 +3,7 @@
 [English](../en/first-election.md) · [Volver al README](../../README.md)
 
 Qué hacer desde que el instalador termina hasta que borrás los datos, y qué hacer si algo falla. Lo que está entre «» es lo que dice la
-app, tal cual. Cómo crear y mantener el servidor está en la [guía de servidores](servidores.md), y qué pide la ley, en la de
+app, tal cual. El servidor tiene sus guías, para [crearlo](servidores.md) y para [mantenerlo](mantenimiento.md), y qué pide la ley está en la de
 [datos personales](datos-personales.md).
 
 Antes de usarla en una elección de verdad, hacé un [simulacro](simulacro.md).
@@ -157,7 +157,7 @@ No se puede deshacer. Qué queda, qué pasa con las copias de seguridad y cómo 
 [Purgar después de la elección](datos-personales.md#purgar-después-de-la-elección).
 
 Después, sacá del equipo a quien ya no lo necesite, y si el servidor era solo para esta elección, seguí
-[Cuando termina la elección](servidores.md#cuando-termina-la-elección).
+[Cuando termina la elección](mantenimiento.md#cuando-termina-la-elección).
 
 ## Si algo falla
 
@@ -178,10 +178,10 @@ Se nota porque nadie puede entrar, los teléfonos juntan cosas «sin enviar» y 
    | `FALLA  el servidor responde: no contesta` | Mirá lo último que dijo el servidor, con el comando de abajo |
    | `FALLA  disco: quedan N MB` | Bajá la última copia desde la app y borrá copias viejas de `/opt/urna-abierta/copias` |
    | `FALLA  copias: no hay una reciente` | `sudo urna copia` |
-   | `FALLA  copias en el bucket` | `sudo urna copia`, y fijate qué dice. Lo explica [Copias fuera del servidor](servidores.md#copias-fuera-del-servidor) |
+   | `FALLA  copias en el bucket` | `sudo urna copia`, y fijate qué dice. Lo explica [Una copia fuera del servidor](mantenimiento.md#una-copia-fuera-del-servidor) |
    | `FALLA  hora` | En Alpine, `sudo rc-service chronyd restart`; en los demás, `sudo timedatectl set-ntp true`. Sin la hora bien, fallan el certificado y los códigos |
    | `FALLA  certificado`, y `espera el servidor responde: sin certificado` | Abrí los puertos 80 y 443 en la nube, como dice la [guía de servidores](servidores.md#sin-darle-ninguna-clave-al-instalador). Todo sigue andando, y el certificado llega solo; si los puertos estuvieron cerrados mucho tiempo puede tardar horas, y «urna reiniciar» lo pide de nuevo enseguida |
-   | `FALLA  fotos` | Lo explica [Fotos en un almacenamiento S3](servidores.md#fotos-en-un-almacenamiento-s3) |
+   | `FALLA  fotos` | Lo explica [Fotos y copias en un almacenamiento S3](mantenimiento.md#fotos-y-copias-en-un-almacenamiento-s3) |
 
    Para ver lo último que dijo el servidor:
 
@@ -193,7 +193,7 @@ Se nota porque nadie puede entrar, los teléfonos juntan cosas «sin enviar» y 
    `/opt/urna-abierta/.env`: corregilo y corré `sudo urna reiniciar`.
 3. Si no podés entrar por SSH, mirá en la consola de la nube que la máquina esté prendida, y reiniciala desde ahí. Todo vuelve solo después
    de un reinicio. Oracle puede recuperar las máquinas gratuitas que no se usan, y la cuenta gratuita de AWS se cierra al terminar el plan.
-4. Si la máquina se perdió, instalá una nueva y restaurá la última copia, como dice [Mantenerlo](servidores.md#mantenerlo). Si cambia la
+4. Si la máquina se perdió, instalá una nueva y restaurá la última copia, como dice [Restaurar una copia](mantenimiento.md#restaurar-una-copia). Si cambia la
    dirección, cada fiscal tiene que volver a preparar la mesa, y lo que no había enviado queda en su teléfono sin poder salir. Por eso no
    conviene mudarse de servidor durante la votación.
 
@@ -242,7 +242,7 @@ No le digas a nadie que siga igual. Ese aviso puede ser alguien en el medio, y l
   app instalada.
 - **«Ese código no es»** al confirmar con la app de códigos: casi siempre es la hora del teléfono. Que la ponga automática.
 - **Perdiste tu propio acceso:** otra persona con «Coordinar conmigo» te manda una invitación nueva. Si no hay nadie más con esa tarea,
-  entrá al servidor y corré `sudo urna invitar "tu nombre"` (detalle en la [guía de servidores](servidores.md#mantenerlo)). Para no
+  entrá al servidor y corré `sudo urna invitar "tu nombre"` (detalle en [Los comandos](mantenimiento.md#los-comandos)). Para no
   llegar a eso, sumá a otra persona de coordinación, o entrá también desde tu teléfono.
 
 ## Límites de esta versión

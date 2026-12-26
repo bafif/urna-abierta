@@ -125,8 +125,8 @@ On the same person screen, under “Consent”, you enter the “Date” and “
   party's phone”. The app keeps only the date and the means: the proof is kept elsewhere.
 - **What to tell them when asking.** What it is used for, that the party is responsible, that they may refuse, and how to ask to see,
   correct or erase their data.
-- **If they withdraw it.** Someone with the traffic light task removes the category with “Remove the category”, or use “Erase their data”,
-  which also erases the mark.
+- **If they withdraw it.** In **Requests from people**, find them and tap “They took their consent back”. The app writes down when and how
+  they asked, and erases their traffic light mark right then.
 
 ## The traffic light and sensitive categories
 
@@ -155,37 +155,35 @@ Only totals remain. This cannot be undone.” The election becomes “Finished, 
 | Traffic light marks and consents | The photos of the tally sheets |
 | Who voted and at what time | The team: name and phone of each person |
 | | The log, which names each person by a reference that no longer leads to anyone |
-| | Backups made before, until they rotate |
+| | Backups made before, until the next backup |
 
-- **Decide the date before the election,** with the lawyer: for example, once no claim about the result is possible anymore. The app does
-  not remind you, so put it in your calendar.
+- **Decide the date before the election,** with the lawyer: for example, once no claim about the result is possible anymore. If you
+  choose a deadline in the election, the app warns you from a week before. Nothing is erased by itself.
 - **Purging does not erase the team.** When you no longer need them, remove each person with “Remove from the team”. That cuts their
   access, but their name and phone stay in the database until you delete the server.
-- **If the server was only for this election,** deleting it is the most thorough step: the
-  [servers guide](servers.md#when-the-election-is-over) explains it.
+- **If the server was only for this election,** deleting it is the most thorough step: the guide to
+  [maintain the server](maintenance.md#when-the-election-is-over) explains it.
 
 ## Backups
 
-The server makes a backup every 6 hours, encrypted with your installation's public key, which only the recovery key you keep opens,
-and keeps the last 28: one week. They live on the same server,
-in `/opt/urna-abierta/copias`, and the app cannot delete them. If you set up S3 storage, each backup also goes to the `backups/` folder
-of the bucket, which keeps the newest 28 (the [servers guide](servers.md#backups-off-the-server) explains it). Each backup carries the
-whole database, the photos on disk and the key that opens the sensitive categories.
+The server makes a backup every 6 hours, encrypted with your installation's public key, which only the recovery key you keep opens, and
+keeps the last 28: one week. They live on the same server, in `/opt/urna-abierta/copias`, and the app cannot delete them. If you set up S3
+storage, each backup also goes to the `backups/` folder of the bucket, which keeps the newest 28
+([A backup off the server](maintenance.md#a-backup-off-the-server) explains it). Each backup carries the whole database, the photos on
+disk and the key that opens the sensitive categories.
 
-**Purging or erasing a person does not touch the backups.** Their data stays there until those backups rotate, a week later, and in every
-backup you downloaded to a computer, for good.
+**Purging renews the backups.** The first backup the server makes after a purge deletes the earlier ones, those in the bucket too: within 6
+hours at most there is no going back to the state from before. If you are going to need it, download a backup before purging. If you do not
+want to wait, get into the server and run `sudo urna copia`.
 
-To avoid waiting that week, after purging and once you are sure you will not need to go back:
+To delete the ones in the bucket, the access key needs [permission to list it](maintenance.md#what-the-key-has-to-be-allowed-to-do). If it
+does not have it, delete them from the provider's page.
 
-1. Connect to the server over SSH and list the backups: `sudo ls -l /opt/urna-abierta/copias`. The time in the name is UTC: three hours
-   ahead of Argentina.
-2. Delete the ones from before the purge, one by one: `sudo rm /opt/urna-abierta/copias/urna-YYYYMMDD-HHMMSS.tar.gpg`. If backups go to
-   a bucket, delete them there too, from the provider's page.
-3. Make a new backup, now without personal data: `sudo urna copia`.
-4. Delete the backups you downloaded from the app, from your computer and from any cloud drive or trash where you put them.
+**Erasing a single person does not touch the backups.** Their data stays there until they rotate, a week later.
 
-The trade-off: without those backups you cannot go back to the state before the purge. How many backups are kept is set with the line
-`URNA_BACKUPS_KEPT` in `/opt/urna-abierta/.env`.
+**The ones you downloaded are yours to delete,** from your computer and from any cloud drive or trash where you put them.
+
+How many backups are kept is set with the line `URNA_BACKUPS_KEPT` in `/opt/urna-abierta/.env`.
 
 If you restore a backup from before a person was erased, that person comes back: erase them again, with the record of the request you
 already had.
