@@ -64,9 +64,16 @@ describe('what a release says', () => {
   const notes = read('.github/release-notes.md');
 
   it('says what to download in both languages, above the changes GitHub lists', () => {
-    expect(read('.github/workflows/release.yml')).toMatch(/gh release create "\$GITHUB_REF_NAME" --draft --generate-notes --notes-file /);
+    expect(read('.github/workflows/release.yml')).toMatch(/gh release create "\$TAG" --draft --target "\$GITHUB_SHA" --generate-notes --notes-file /);
     expect(notes).toContain('en español y en inglés');
     expect(notes).toContain('in Spanish and English');
+  });
+
+  it('comes out from every push to main, and only after the tests, the images and the installers', () => {
+    const workflow = read('.github/workflows/release.yml');
+    expect(workflow).toMatch(/^on:\n {2}push:\n {4}branches: \[main\]$/m);
+    const publish = workflow.slice(workflow.indexOf('\n  publish:'));
+    for (const job of ['tests', 'images', 'installer', 'installer-musl']) expect(/needs: \[(.*)\]/.exec(publish)?.[1]?.split(', ')).toContain(job);
   });
 
   it('points only to guides that exist, in the language of each part', () => {
