@@ -183,18 +183,26 @@ export function authRoutes(app: FastifyInstance, pool: pg.Pool) {
     // opening used links again must not keep out someone with a good one.
     const short = /^\d{8}$/.test(token);
     if (short && (guesses.blocked(request.ip) || codeGuesses.blocked('codes'))) return reply.code(429).send({ error: 'too_many_attempts' });
-    const used = await pool.query(
-      `UPDATE invitations SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id, may_enroll`,
-      [hashToken(token)],
-    );
-    const userId = used.rows[0]?.user_id;
-    if (!userId) {
-      if (short) {
-        guesses.failed(request.ip);
-        codeGuesses.failed('codes');
-      }
-      return reply.code(410).send({ error: 'invitation_not_valid' });
+    if (short) {
+      guesses.failed(request.ip);
+      codeGuesses.failed('codes');
     }
+    let wrong = false;
+    let used: pg.QueryResult;
+    try {
+      used = await pool.query(
+        `UPDATE invitations SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id, may_enroll`,
+        [hashToken(token)],
+      );
+      wrong = used.rowCount === 0;
+    } finally {
+      if (short && !wrong) {
+        guesses.forgive(request.ip);
+        codeGuesses.forgive('codes');
+      }
+    }
+    const userId = used.rows[0]?.user_id;
+    if (!userId) return reply.code(410).send({ error: 'invitation_not_valid' });
     await audit(pool, { userId } as never, 'device.joined', userId);
     const device = await newDevice(pool, userId, used.rows[0].may_enroll);
     keepDevice(request, reply, device);
@@ -243,15 +251,22 @@ export function authRoutes(app: FastifyInstance, pool: pg.Pool) {
     const { code } = request.body ?? {};
     if (typeof code !== 'string') return reply.code(400).send({ error: 'invalid_request' });
     if (guesses.blocked(actor.userId)) return reply.code(429).send({ error: 'too_many_attempts' });
-    const found = await pool.query('SELECT totp_sealed FROM users WHERE id = $1', [actor.userId]);
-    if (!found.rows[0].totp_sealed && !actor.mayEnroll) return reply.code(403).send({ error: 'needs_new_invitation' });
-    const pending = await getSetting<string | null>(pool, `totp_pending_${actor.userId}`, null);
-    const sealed: string | null = found.rows[0].totp_sealed ?? pending;
-    const step = sealed ? totpStep(unseal(sealed), code.replace(/\D/g, '')) : null;
-    if (step === null) {
-      guesses.failed(actor.userId);
-      return reply.code(403).send({ error: 'wrong_code' });
+    guesses.failed(actor.userId);
+    let wrong = false;
+    let found: pg.QueryResult;
+    let sealed: string | null;
+    let step: number | null;
+    try {
+      found = await pool.query('SELECT totp_sealed FROM users WHERE id = $1', [actor.userId]);
+      if (!found.rows[0].totp_sealed && !actor.mayEnroll) return reply.code(403).send({ error: 'needs_new_invitation' });
+      const pending = await getSetting<string | null>(pool, `totp_pending_${actor.userId}`, null);
+      sealed = found.rows[0].totp_sealed ?? pending;
+      step = sealed ? totpStep(unseal(sealed), code.replace(/\D/g, '')) : null;
+      wrong = step === null;
+    } finally {
+      if (!wrong) guesses.forgive(actor.userId);
     }
+    if (step === null) return reply.code(403).send({ error: 'wrong_code' });
     // Someone who saw the six digits over a shoulder does not get in with them: each code works once, and never one before it.
     const fresh = await pool.query('UPDATE users SET totp_last_step = $2 WHERE id = $1 AND (totp_last_step IS NULL OR totp_last_step < $2) RETURNING 1', [actor.userId, step]);
     if (fresh.rowCount === 0) return reply.code(403).send({ error: 'code_already_used' });

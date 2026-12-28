@@ -344,6 +344,11 @@ export function attemptLimiter(max: number, windowMs: number) {
       const entry = seen.get(key);
       seen.set(key, entry && entry.until > now ? { ...entry, count: entry.count + 1 } : { count: 1, until: now + windowMs });
     },
+    /** For a try whose answer takes a while: `failed` when it arrives, and this once it turns out not to be wrong. */
+    forgive(key: string): void {
+      const entry = seen.get(key);
+      if (entry && entry.count > 0) seen.set(key, { ...entry, count: entry.count - 1 });
+    },
   };
 }
 

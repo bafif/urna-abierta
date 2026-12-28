@@ -153,6 +153,26 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect((await redeem('otra', '10.0.0.3')).statusCode).toBe(410);
     });
 
+    it('tries sent all together count like tries sent one by one, and the good ones take nothing away', async () => {
+      const statuses = async (tries: Promise<{ statusCode: number }>[]) => (await Promise.all(tries)).map((answer) => answer.statusCode);
+      const redeem = (token: string, ip: string) => app.inject({ method: 'POST', url: '/api/auth/redeem', payload: { token }, remoteAddress: ip });
+      const guessed = await statuses(Array.from({ length: 40 }, (_, i) => redeem(String(i).padStart(8, '0'), '10.0.8.1')));
+      expect(guessed.filter((status) => status === 410)).toHaveLength(10);
+      expect(guessed.filter((status) => status === 429)).toHaveLength(30);
+      for (const who of ['fiscal', 'otra', 'jefe']) {
+        for (let i = 0; i < 4; i += 1) expect((await redeem((await call(who, 'POST', '/api/auth/handoff')).json().code, '10.0.8.2')).statusCode).toBe(200);
+      }
+      const { secret } = (await call('jefe', 'POST', '/api/auth/second-factor/start')).json();
+      const step = Math.floor(Date.now() / 30_000);
+      const near = [-2, -1, 0, 1, 2].map((away) => totpCode(secret, step + away));
+      const wrong = ['000000', '111111', '222222', '333333', '444444', '555555'].find((code) => !near.includes(code))!;
+      const verify = (code: string) => call('jefe', 'POST', '/api/auth/second-factor/verify', { code });
+      expect((await verify(totpCode(secret, step))).statusCode).toBe(200);
+      const tried = await statuses(Array.from({ length: 40 }, () => verify(wrong)));
+      expect(tried.filter((status) => status === 403)).toHaveLength(10);
+      expect(tried.filter((status) => status === 429)).toHaveLength(30);
+    });
+
     it('with the stricter profiles, chiefs need a second step on each device and poll watchers do not', async () => {
       await pool.query(`INSERT INTO settings (key, value) VALUES ('security_profile', '"local"') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
       expect((await call('fiscal', 'GET', `/api/tables/${table}/bundle`)).statusCode).toBe(200);
@@ -751,6 +771,22 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect((await call('coordinacion', 'POST', `/api/elections/${demo.election}/purge`)).statusCode).toBe(200);
       expect((await pool.query('SELECT count(*)::int AS n FROM operations WHERE quarantined')).rows[0].n).toBe(0);
       expect((await pool.query(`SELECT action FROM audit_log WHERE action LIKE 'late.%'`)).rows).toEqual([{ action: 'late.added' }]);
+    });
+
+    it('a late tally added after the chief chose asks to choose again, unless it says the same as the chosen one', async () => {
+      const tally = (azul: number, seq: number) => ({ ...operation(table, seq), type: 'tally.submitted', payload: { category: 'cat-1', results: { l1: azul, l2: 10 } } });
+      const [one, two, same, other] = [tally(100, 1), tally(101, 2), tally(100, 3), tally(99, 4)];
+      await push('fiscal', table, [one, two]);
+      for (const status of ['escrutinio', 'cerrada']) await call('coordinacion', 'POST', `/api/elections/${demo.election}/status`, { status });
+      // Both arrive before the choice, and are looked at after it.
+      expect((await push('fiscal', table, [same, other])).json().late).toBe(true);
+      expect((await call('jefe', 'POST', `/api/tables/${table}/tally/decide`, { category: 'cat-1', operation: one.id })).statusCode).toBe(200);
+      const detail = async () => (await call('jefe', 'GET', `/api/tables/${table}/detail`)).json();
+      expect((await call('jefe', 'POST', `/api/late/${same.id}`, { decision: 'sumado' })).statusCode).toBe(200);
+      expect((await detail()).tallies[0]).toMatchObject({ disagree: false, chosen: one.id });
+      expect((await call('jefe', 'POST', `/api/late/${other.id}`, { decision: 'sumado' })).statusCode).toBe(200);
+      expect((await detail()).tallies[0]).toMatchObject({ disagree: true, chosen: null });
+      expect((await call('coordinacion', 'GET', `/api/elections/${demo.election}/results`)).json().categories[0]).toMatchObject({ counted: 0, undecided: 1 });
     });
 
     it('an election changes its lists only while prepared, its days until it closes, and is deleted only while prepared', async () => {
