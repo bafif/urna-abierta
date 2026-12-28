@@ -33,7 +33,8 @@ si esa línea está vacía. Para el otro idioma por una vez: `sudo urna --idioma
 ## Actualizar
 
 `sudo urna actualizar` baja la última versión publicada, hace una copia, cambia también los comandos de `urna` por los de esa versión y
-vuelve a crear los contenedores, sin borrar datos. Para ir a una versión en particular: `sudo urna actualizar v2026.12.27-45`. Mientras tanto,
+vuelve a crear los contenedores, sin borrar datos. Para ir a una versión en particular: `sudo urna actualizar v2026.12.27-45`. Con una votación en curso no
+actualiza, salvo que le agregues `--igual`. Mientras tanto,
 el sitio deja de responder uno o dos minutos. `sudo urna estado` dice en qué versión está.
 
 Actualizá antes de preparar una elección o después de cerrarla, nunca durante la votación ni en los días previos. Si una versión nueva

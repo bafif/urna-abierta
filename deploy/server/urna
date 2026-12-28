@@ -410,6 +410,12 @@ update() {
     t "Ya está en la versión $version." "It is already on version $version."
     return
   fi
+  # Phones take the new version when the app is closed and opened, and nobody wants that halfway through a vote.
+  voting=$(podman exec "$pod-db" psql -X -U urna -d urna -tAc "SELECT count(*) FROM elections WHERE status IN ('jornada', 'escrutinio')" 2>/dev/null || echo 0)
+  if [ "${voting:-0}" != 0 ] && [ "$sure" != si ]; then
+    t 'Hay una votación en curso. Actualizar corta el servicio un momento y les cambia la app a los fiscales. Esperá a que cierre o, si hace falta igual: «urna actualizar --igual».' 'There is a vote under way. Updating stops the service for a moment and changes the app of the poll watchers. Wait until it closes or, if it is needed anyway: “urna actualizar --igual”.' >&2
+    exit 1
+  fi
   t "Bajando la versión $version…" "Downloading version $version…"
   # A version never changes once published: if it is already here, it is the one.
   for image in "$server" "$web"; do
@@ -565,7 +571,8 @@ urna arrancar            lo arranca
 urna frenar              lo frena, sin borrar nada
 urna copia               hace ahora una copia cifrada, y la manda al bucket si hay uno
 urna restaurar <archivo> <llave>   reemplaza los datos por los de una copia
-urna actualizar [versión]          hace una copia y pasa a la última versión, o a la que se pida
+urna actualizar [versión]          hace una copia y pasa a la última versión, o a la que se pida. Con una votación en curso
+                         no sigue, salvo con --igual
 urna reiniciar           vuelve a crear los contenedores con lo que dice .env, sin tocar los datos
 urna direccion <ip o dominio>      cambia la dirección del sitio
 urna invitar ["nombre"]  una invitación nueva para alguien con «Coordinar conmigo», o alguien nuevo con esa tarea
@@ -580,7 +587,8 @@ urna arrancar            starts it
 urna frenar              stops it, without deleting anything
 urna copia               makes an encrypted backup now, and sends it to the bucket if there is one
 urna restaurar <file> <key>        replaces the data with a backup
-urna actualizar [version]          makes a backup and moves to the newest version, or to the one given
+urna actualizar [version]          makes a backup and moves to the newest version, or to the one given. While people vote
+                         it stops, unless told --igual
 urna reiniciar           creates the containers again with what .env says, keeping the data
 urna direccion <ip or domain>      changes the address of the site
 urna invitar ["name"]    a new invitation for someone with “Coordinate with me”, or someone new with that task
@@ -610,7 +618,12 @@ case "${1:-estado}" in
     [ $# -eq 3 ] || { t 'Uso: urna restaurar <archivo> <llave>' 'Usage: urna restaurar <file> <key>' >&2; exit 2; }
     restore "$3"
     ;;
-  actualizar) update "${2:-}" ;;
+  actualizar)
+    sure=''
+    if [ "${2:-}" = --igual ]; then sure=si; shift; fi
+    if [ "${3:-}" = --igual ]; then sure=si; fi
+    update "${2:-}"
+    ;;
   reiniciar)
     replace_containers
     wait_healthy || not_answering $?

@@ -338,6 +338,7 @@ class AppState {
   writeStats = () => ({ median: median(this.writeSamples), worst: this.writeSamples.length ? Math.max(...this.writeSamples) : null });
 
   private started = false;
+  private others: BroadcastChannel | null = null;
 
   async start(): Promise<void> {
     if (this.started) return;
@@ -390,9 +391,15 @@ class AppState {
       this.watchClock();
       if (document.visibilityState === 'visible') {
         void this.checkRoom();
-        void this.sync();
+        void this.catchUp('marks')
+          .catch(() => undefined)
+          .then(() => this.sync());
       }
     });
+    if (!this.practice && 'BroadcastChannel' in window) {
+      this.others = new BroadcastChannel('urna-abierta');
+      this.others.onmessage = ({ data }) => void this.catchUp(data === 'roll' ? 'roll' : 'marks').catch(() => undefined);
+    }
 
     this.deviceId = (await this.db.getMeta<string>('deviceId')) ?? `d-${uuidv7()}`;
     await this.db.setMeta('deviceId', this.deviceId);
@@ -500,6 +507,34 @@ class AppState {
     this.dataLost = false;
     this.intact = null;
     this.revision += 1;
+    this.tellOthers('roll');
+  }
+
+  /** The app may be open twice on the same phone, installed and in a tab: each one says when it saved something. */
+  private tellOthers(what: 'marks' | 'roll'): void {
+    if (!this.practice) this.others?.postMessage(what);
+  }
+
+  /** What another window of this phone saved. Nothing on screen goes: it only adds what is missing. */
+  private async catchUp(what: 'marks' | 'roll'): Promise<void> {
+    if (this.practice || this.storageBroken) return;
+    const table = (await this.db.getMeta<string>('tableId')) ?? '';
+    if (what === 'roll' || table !== this.tableId) {
+      this.electors = (await this.db.electors.toArray()).sort((a, b) => a.order - b.order);
+      this.tableId = table;
+      await this.replay();
+    } else {
+      const rows = await this.db.operations.toArray();
+      const known = new Set(this.applied.map((operation) => operation.id));
+      const missing = rows.filter((row) => !known.has(row.id));
+      for (const row of missing) {
+        this.applyLocally(row.operation);
+        this.order = Math.max(this.order, row.order);
+      }
+      if (missing.length > 0) this.revision += 1;
+    }
+    this.deviceSeq = Math.max(this.deviceSeq, (await this.db.getMeta<number>('deviceSeq')) ?? 0);
+    await this.refreshPending();
   }
 
   /** The marks and everything else, from what is saved. */
@@ -623,6 +658,7 @@ class AppState {
     this.canary = await this.db.getMeta<Canary>('canary') ?? null;
     this.intact = true;
     await this.refreshPersistence();
+    this.tellOthers('roll');
     void this.sync();
   }
 
@@ -669,6 +705,7 @@ class AppState {
     // Changing to the new ids changes nothing the person can see.
     if (!pulled) this.rollUpdated = true;
     this.revision += 1;
+    this.tellOthers('roll');
   }
 
   /**
@@ -709,6 +746,7 @@ class AppState {
     if (!this.practice) {
       this.pendingReading += 1;
       this.pendingCount += 1;
+      this.tellOthers('marks');
     }
     return operation;
   }
@@ -817,6 +855,7 @@ class AppState {
   private applyRemote(operations: Operation[]): void {
     for (const operation of operations) this.applyLocally(operation);
     if (operations.length > 0) this.revision += 1;
+    if (operations.length > 0) this.tellOthers('marks');
   }
 
   /**

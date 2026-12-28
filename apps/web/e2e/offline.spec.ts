@@ -480,6 +480,22 @@ test('a phone that passes to someone at another table shows their roll, and keep
   await expectLeft(other, 40, 40);
 });
 
+test('the app open twice on the same phone shows the same in both', async ({ context, request }) => {
+  const { tables } = await seed(request, { size: 40 });
+  const page = await prepared(context, tables[0]!.invitations[0]!);
+  const tab = await context.newPage();
+  await tab.goto('/');
+  await openRoll(tab);
+  await context.setOffline(true);
+  await page.getByTestId('person').first().click();
+  await expectLeft(tab, 39, 40);
+  await tab.getByTestId('person').first().click();
+  await expectLeft(page, 38, 40);
+  await context.setOffline(false);
+  await expect.poll(() => pendingOperations(page), { timeout: 20_000 }).toBe(0);
+  await expect(tab.getByTestId('sync-status')).toContainText('Todo enviado', { timeout: 20_000 });
+});
+
 test('with signal that never brings an answer, the app opens at once with what the phone has', async ({ context, request }) => {
   const { tables } = await seed(request, { size: 40 });
   const page = await prepared(context, tables[0]!.invitations[0]!);

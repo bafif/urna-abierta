@@ -12,6 +12,8 @@ mkdir -p "$work/bin" "$work/home/copias" "$work/home/fotos"
 cat >"$work/bin/podman" <<'EOF'
 #!/bin/sh
 [ "$1" = inspect ] && { echo running; exit 0; }
+# How many elections are being voted: none, if not said.
+case "$*" in *"FROM elections WHERE status"*) echo "${FAKE_VOTING:-0}"; exit 0 ;; esac
 exit 1
 EOF
 cat >"$work/bin/curl" <<'EOF'
@@ -120,6 +122,17 @@ says 'ok     certificate until'
 args=''
 estado 'LANGUAGE con español' '' "$cert" LANG=en_US.UTF-8 LANGUAGE=fr:es
 says 'bien   certificado hasta'
+
+args='actualizar v9.9.10'
+estado 'actualizar durante la votación' 'URNA_IMAGE_WEB=ghcr.io/bafif/urna-abierta-web:v9.9.9' FAKE_VOTING=1
+says 'Hay una votación en curso'
+never 'Bajando la versión'
+estado 'actualizar sin votación' 'URNA_IMAGE_WEB=ghcr.io/bafif/urna-abierta-web:v9.9.9'
+says 'Bajando la versión v9.9.10'
+for args in 'actualizar v9.9.10 --igual' 'actualizar --igual v9.9.10'; do
+  estado "$args" 'URNA_IMAGE_WEB=ghcr.io/bafif/urna-abierta-web:v9.9.9' FAKE_VOTING=1
+  says 'Bajando la versión v9.9.10'
+done
 
 args=ayuda
 estado 'help in English' '' LANG=C

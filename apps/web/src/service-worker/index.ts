@@ -21,7 +21,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// A new version waits until the person accepts it, so it never changes during an election.
+// A new version waits while the app is open, until the person accepts it. With every window closed the browser turns it
+// on by itself, so the server is not updated while people vote: «urna actualizar» asks first.
 self.addEventListener('message', (event) => {
   if (event.data === 'update-now') void self.skipWaiting();
 });
