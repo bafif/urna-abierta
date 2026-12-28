@@ -1,12 +1,13 @@
 # Everything that gets published is built here, on GitHub's machines and never on a personal one,
 # so that it carries no paths or machine names. Each file gets a SHA-256 and an attestation.
-# The order matters: nothing is built if the tests fail, every installer is started before it is
-# uploaded, and the release only goes public once anyone can download its images. docs/en/releasing.md
+# Every push to main is a version. The tests and the build run side by side, so that it comes out sooner, and
+# nothing goes public until both are done: the tests pass, every installer has started and anyone can download the
+# images. Until then it is a draft, which only the repository's owner sees. docs/en/releasing.md
 name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 permissions:
   contents: write
@@ -22,8 +23,17 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
+  # The date, and the number of this run: v2026.12.27-45. The number only grows, and says which of two is newer.
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.name.outputs.tag }}
+    steps:
+      - id: name
+        run: echo "tag=v$(date -u +%Y.%m.%d)-$GITHUB_RUN_NUMBER" >>"$GITHUB_OUTPUT"
+
   images:
-    needs: tests
+    needs: version
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -46,7 +56,7 @@ jobs:
           file: deploy/${{ matrix.image }}.Containerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/urna-abierta-${{ matrix.image }}:${{ github.ref_name }}
+          tags: ghcr.io/${{ github.repository_owner }}/urna-abierta-${{ matrix.image }}:${{ needs.version.outputs.tag }}
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/${{ github.repository_owner }}/urna-abierta-${{ matrix.image }}
@@ -55,16 +65,18 @@ jobs:
 
   # One release for both languages: what to download, in Spanish and in English, above the changes GitHub lists.
   draft:
-    needs: images
+    needs: version
     runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
-          sed -e "s/{tag}/$GITHUB_REF_NAME/g" -e "s#{repo}#$GITHUB_REPOSITORY#g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" --draft --generate-notes --notes-file "$RUNNER_TEMP/notes.md"
+          sed -e "s/{tag}/$TAG/g" -e "s#{repo}#$GITHUB_REPOSITORY#g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --generate-notes --notes-file "$RUNNER_TEMP/notes.md"
 
   installer:
-    needs: draft
+    needs: [version, draft]
     strategy:
       # One system failing does not cancel the others.
       fail-fast: false
@@ -75,7 +87,7 @@ jobs:
     # Intel one fails, the release still goes out without it.
     continue-on-error: ${{ matrix.os == 'macos-15-intel' }}
     env:
-      URNA_VERSION: ${{ github.ref_name }}
+      URNA_VERSION: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -99,16 +111,16 @@ jobs:
       - name: Add it to the release
         shell: bash
         working-directory: apps/installer/dist
-        run: gh release upload "$GITHUB_REF_NAME" urna-abierta-instalador-*
+        run: gh release upload "$URNA_VERSION" urna-abierta-instalador-*
 
   # The one for Alpine and the other Linux with musl: built and started inside Alpine, with Alpine's Node (the official
   # Node is built for glibc). Only this job runs in a container; everything else stays on GitHub's machine.
   installer-musl:
-    needs: draft
+    needs: [version, draft]
     runs-on: ubuntu-24.04
     container: node:26-alpine
     env:
-      URNA_VERSION: ${{ github.ref_name }}
+      URNA_VERSION: ${{ needs.version.outputs.tag }}
     steps:
       - run: apk add --no-cache bash git github-cli
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,34 +138,65 @@ jobs:
       - name: Add it to the release
         shell: bash
         working-directory: apps/installer/dist
-        run: gh release upload "$GITHUB_REF_NAME" urna-abierta-instalador-*
+        run: gh release upload "$URNA_VERSION" urna-abierta-instalador-*
 
   publish:
-    needs: [installer, installer-musl]
+    needs: [version, tests, images, installer, installer-musl]
     runs-on: ubuntu-24.04
+    # One at a time, so that two versions that finish together do not both move «latest».
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     env:
+      TAG: ${{ needs.version.outputs.tag }}
       IMAGES: ghcr.io/${{ github.repository_owner }}/urna-abierta
     steps:
+      # Two pushes in a row finish in any order. If a newer one is already out, this one has nothing to publish.
+      - id: newer
+        name: Is a newer version already out?
+        run: |
+          out=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          case "$out" in
+            v*-*) if [ "${out##*-}" -gt "$GITHUB_RUN_NUMBER" ]; then
+                echo "::notice::$out is newer and already out: $TAG stays unpublished."
+                echo "yes=true" >>"$GITHUB_OUTPUT"
+              fi ;;
+          esac
       # Without an account, as every server pulls them. A new package on GitHub starts private.
       - name: Anyone can download the images
+        if: steps.newer.outputs.yes != 'true'
         run: |
           for image in server web; do
             for arch in amd64 arm64; do
-              if ! skopeo inspect --no-creds --override-os linux --override-arch "$arch" "docker://$IMAGES-$image:$GITHUB_REF_NAME" >/dev/null; then
-                echo "::error::$IMAGES-$image:$GITHUB_REF_NAME cannot be pulled without an account ($arch). Make the package public once (Package settings, Change visibility, Public) and run this job again. See docs/en/releasing.md."
+              if ! skopeo inspect --no-creds --override-os linux --override-arch "$arch" "docker://$IMAGES-$image:$TAG" >/dev/null; then
+                echo "::error::$IMAGES-$image:$TAG cannot be pulled without an account ($arch). Make the package public once (Package settings, Change visibility, Public) and run this job again. See docs/en/releasing.md."
                 exit 1
               fi
             done
           done
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.newer.outputs.yes != 'true'
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: steps.newer.outputs.yes != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Point latest at this version
+        if: steps.newer.outputs.yes != 'true'
         run: |
           for image in server web; do
-            docker buildx imagetools create -t "$IMAGES-$image:latest" "$IMAGES-$image:$GITHUB_REF_NAME"
+            docker buildx imagetools create -t "$IMAGES-$image:latest" "$IMAGES-$image:$TAG"
           done
-      - run: gh release edit "$GITHUB_REF_NAME" --draft=false
+      - name: Publish it
+        if: steps.newer.outputs.yes != 'true'
+        run: gh release edit "$TAG" --draft=false --latest
+      # The drafts of runs that failed, and this one if a newer version won. A draft was never public.
+      - name: Clear the drafts left behind
+        run: |
+          gh release list --limit 50 --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName' |
+            while read -r draft; do
+              number=${draft##*-}
+              case "$draft" in v[0-9]*-[0-9]*) ;; *) continue ;; esac
+              if [ "$number" -le "$GITHUB_RUN_NUMBER" ]; then gh release delete "$draft" --yes; fi
+            done

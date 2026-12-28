@@ -46,10 +46,11 @@ watcher app, in three different themes"></p>
 
 ## Install
 
-**There is no published version yet.** Once there is, the installer for Windows, macOS or Linux is downloaded from the
-releases page: it asks three questions, creates your server and leaves everything set up.
+Download the installer for Windows, macOS or Linux from the [latest version](https://github.com/bafif/urna-abierta/releases/latest): it
+asks three questions, creates your server and leaves everything set up. It has not been used in a real election yet:
+before that, run a [drill](docs/en/drill.md).
 
-Meanwhile, it can be tried from the source code, with Node 26 and Podman:
+It can also be tried from the source code, with Node 26 and Podman:
 
 ```sh
 git clone https://github.com/bafif/urna-abierta && cd urna-abierta
@@ -113,7 +114,7 @@ It is in development and has not been used in a real election yet.
 - [What was tested](docs/en/testing.md): the measurements and what is left to test.
 - [Roadmap](ROADMAP.en.md): what comes next, for the app and for the reader.
 - [Testing on a phone](docs/en/phone-tests.md): Android on an emulator, and the pending iPhone test.
-- [Releasing a version](docs/en/releasing.md): what GitHub Actions does with each version.
+- [How it is released](docs/en/releasing.md): what GitHub Actions does with each change.
 - [How to contribute](CONTRIBUTING.en.md): the tests, the languages and how the work is done.
 - [Roll reader](https://github.com/bafif/urna-abierta-padrones): the repository that converts rolls to the open format.
 

@@ -45,7 +45,7 @@
         <h1>La app libre para organizar a tus fiscales</h1>
         <p class="bajada">Tus datos en tu servidor. Funciona sin señal. La puede usar cualquiera, desde la primera vez.</p>
         <div class="acciones">
-          <a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest">Bajar el instalador</a>
+          <a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest" data-bajar="instalador">Bajar el instalador</a>
           <a class="boton otro" href="#instalar">Cómo se instala</a>
         </div>
         <div class="probar-tema" role="group" aria-label="Probá un tema en esta página">
@@ -124,10 +124,10 @@
             <div class="tarjeta"><h3>Sirve solo</h3><p>El archivo que arma sigue un formato abierto y de dominio público: lo puede usar cualquier otra herramienta, sin Urna Abierta.</p></div>
           </div>
           <div class="acciones separado">
-            <a class="boton principal" href="https://github.com/bafif/urna-abierta-padrones#descargar">Bajar el lector</a>
+            <a class="boton principal" href="https://github.com/bafif/urna-abierta-padrones/releases/latest" data-bajar="lector">Bajar el lector</a>
             <a class="boton otro" href="https://github.com/bafif/urna-abierta-padrones">Ver cómo funciona</a>
           </div>
-          <p class="chico">Para Windows, macOS y Linux, gratis y con licencia AGPL. Si todavía no hay una versión para bajar, se usa desde una terminal: <a href="https://github.com/bafif/urna-abierta-padrones/blob/main/docs/instalar.md#desde-una-copia-del-repo">acá está cómo</a>.</p>
+          <p class="chico">Para Windows, macOS y Linux, gratis y con licencia AGPL. Qué archivo es el tuyo y cómo abrirlo está en <a href="https://github.com/bafif/urna-abierta-padrones/blob/main/docs/instalar.md">su guía</a>.</p>
         </div>
       </section>
 
@@ -158,8 +158,8 @@
           </ol>
           <h3 class="separado">Qué bajar</h3>
           <div class="rejilla descargas">
-            <div class="tarjeta"><h3>El instalador</h3><p>Instala Urna Abierta en tu servidor. Es lo único que hace falta para empezar.</p><a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest">Bajar el instalador</a></div>
-            <div class="tarjeta"><h3>El lector de padrones</h3><p>Solo si tu padrón es un PDF o una foto: lo lee en tu computadora, sin mandarlo a ningún lado, y arma el archivo para la app. <a href="#lector">Más sobre el lector</a>.</p><a class="boton otro" href="https://github.com/bafif/urna-abierta-padrones#descargar">Bajar el lector</a></div>
+            <div class="tarjeta"><h3>El instalador</h3><p>Instala Urna Abierta en tu servidor. Es lo único que hace falta para empezar.</p><a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest" data-bajar="instalador">Bajar el instalador</a></div>
+            <div class="tarjeta"><h3>El lector de padrones</h3><p>Solo si tu padrón es un PDF o una foto: lo lee en tu computadora, sin mandarlo a ningún lado, y arma el archivo para la app. <a href="#lector">Más sobre el lector</a>.</p><a class="boton otro" href="https://github.com/bafif/urna-abierta-padrones/releases/latest" data-bajar="lector">Bajar el lector</a></div>
           </div>
           <h3 class="separado">Dónde puede vivir</h3>
           <table>
@@ -189,6 +189,7 @@
         <p>Licencia AGPL-3.0-or-later. Esta página no mide nada, no tiene cookies y no carga nada de otros sitios. El tema que elijas queda guardado solo en tu navegador.</p>
       </div>
     </footer>
+    <script src="bajar.js"></script>
     <script src="temas.js"></script>
     <script src="aplicar-tema.js"></script>
     <script src="tema-pagina.js"></script>

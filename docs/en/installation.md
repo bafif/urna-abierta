@@ -2,7 +2,7 @@
 
 [Español](../es/instalacion.md) · [Back to the README](../../README.en.md)
 
-**There is no published version yet, and it has not been used in a real election.** Before using it, run a [drill](drill.md).
+**It has not been used in a real election yet.** Before using it, run a [drill](drill.md).
 
 ## Try it with invented people
 
@@ -24,7 +24,7 @@ see it as on a phone, turn on device mode with F12, or follow the [test on an An
 It is downloaded from the GitHub releases page, for Windows, macOS or Linux: [Downloading and opening it](#downloading-and-opening-it)
 says which one. It opens in your browser and can only be seen from your computer.
 
-Until a version is published, run it from the source, in the repository's folder, with Node 26 and Podman:
+It also runs from the source, in the repository's folder, with Node 26 and Podman:
 
 ```sh
 deploy/instalador.sh

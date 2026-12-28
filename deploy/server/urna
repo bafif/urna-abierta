@@ -393,10 +393,10 @@ newest() {
 update() {
   version=${1:-$(newest)}
   case "$version" in
-    '') t 'No pude averiguar cuál es la última versión. Buscala en github.com/bafif/urna-abierta/releases y pedila, como en «urna actualizar v0.2.0».' 'Could not find out which version is the newest. Look it up at github.com/bafif/urna-abierta/releases and ask for it, as in “urna actualizar v0.2.0”.' >&2; exit 1 ;;
+    '') t 'No pude averiguar cuál es la última versión. Buscala en github.com/bafif/urna-abierta/releases y pedila, como en «urna actualizar v2026.12.27-45».' 'Could not find out which version is the newest. Look it up at github.com/bafif/urna-abierta/releases and ask for it, as in “urna actualizar v2026.12.27-45”.' >&2; exit 1 ;;
     [0-9]*) version=v$version ;;
   esac
-  case "$version" in *[!A-Za-z0-9._-]*) t "$version no es una versión: tiene que ser algo como v0.2.0." "$version is not a version: it has to be something like v0.2.0." >&2; exit 2 ;; esac
+  case "$version" in *[!A-Za-z0-9._-]*) t "$version no es una versión: tiene que ser algo como v2026.12.27-45." "$version is not a version: it has to be something like v2026.12.27-45." >&2; exit 2 ;; esac
   before=${URNA_IMAGE_SERVER##*:}
   server=${URNA_IMAGE_SERVER%:*}:$version
   web=${URNA_IMAGE_WEB%:*}:$version

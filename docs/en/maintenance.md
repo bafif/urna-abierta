@@ -33,7 +33,7 @@ that line is empty. For the other language just once: `sudo urna --idioma es est
 ## Updating
 
 `sudo urna actualizar` downloads the latest published version, makes a backup, replaces the `urna` commands with that version's too,
-and creates the containers again, keeping the data. To go to a particular version: `sudo urna actualizar v0.2.0`. Meanwhile, the site
+and creates the containers again, keeping the data. To go to a particular version: `sudo urna actualizar v2026.12.27-45`. Meanwhile, the site
 stops answering for a minute or two. `sudo urna estado` says which version it is on.
 
 Update before preparing an election or after closing it, never during voting or in the days before. If a new version brings a problem,

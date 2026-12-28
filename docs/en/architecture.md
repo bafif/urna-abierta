@@ -97,7 +97,7 @@ for individuals is only available in the United States and Canada.
 
 Since an unsigned installer is easy to fake, each release publishes its SHA-256 and a GitHub attestation, which ties it to the
 repository and the build process. The guide explains each warning, so that nobody skips them blindly. How a version is released, in
-[Releasing a version](releasing.md).
+[How it is released](releasing.md).
 
 ## Design
 

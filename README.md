@@ -47,10 +47,11 @@ fiscales, en tres temas distintos"></p>
 
 ## Instalar
 
-**Todavía no hay una versión publicada.** Cuando la haya, el instalador para Windows, macOS o Linux se baja de la página
-de releases: hace tres preguntas, crea tu servidor y deja todo configurado.
+Bajá el instalador para Windows, macOS o Linux de la [última versión](https://github.com/bafif/urna-abierta/releases/latest): hace
+tres preguntas, crea tu servidor y deja todo configurado. Todavía no se usó en una elección real: antes, hacé un
+[simulacro](docs/es/simulacro.md).
 
-Mientras tanto, se prueba desde el código, con Node 26 y Podman:
+También se prueba desde el código, con Node 26 y Podman:
 
 ```sh
 git clone https://github.com/bafif/urna-abierta && cd urna-abierta
@@ -112,7 +113,7 @@ Está en desarrollo y todavía no se usó en una elección real.
 - [Qué se probó](docs/es/pruebas.md): las mediciones y lo que falta probar.
 - [Hoja de ruta](ROADMAP.md): lo que viene, para la app y para el lector.
 - [Prueba en un teléfono](docs/es/pruebas-en-telefonos.md): Android en un emulador, y la prueba pendiente en iPhone.
-- [Publicar una versión](docs/es/publicar.md): qué hace GitHub Actions con cada versión.
+- [Cómo se publica](docs/es/publicar.md): qué hace GitHub Actions con cada cambio.
 - [Cómo contribuir](CONTRIBUTING.md): las pruebas, los idiomas y cómo se trabaja.
 - [Lector de padrones](https://github.com/bafif/urna-abierta-padrones): el repo que convierte padrones al formato
   abierto.

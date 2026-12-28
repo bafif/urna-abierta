@@ -96,7 +96,7 @@ para personas solo está disponible en Estados Unidos y Canadá.
 
 Como un instalador sin firmar es fácil de falsificar, cada release publica su SHA-256 y una atestación de GitHub, que lo ata al
 repo y al proceso de compilación. La guía explica cada aviso, para que nadie los salte a ciegas. Cómo se publica una versión, en
-[Publicar una versión](publicar.md).
+[Cómo se publica](publicar.md).
 
 ## Diseño
 

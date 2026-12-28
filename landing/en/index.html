@@ -45,7 +45,7 @@
         <h1>The free app to organize your poll watchers</h1>
         <p class="bajada">Your data on your server. Works with no signal. Anyone can use it, from the first time.</p>
         <div class="acciones">
-          <a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest">Download the installer</a>
+          <a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest" data-bajar="instalador">Download the installer</a>
           <a class="boton otro" href="#install">How to install it</a>
         </div>
         <div class="probar-tema" role="group" aria-label="Try a theme on this page">
@@ -124,10 +124,10 @@
             <div class="tarjeta"><h3>Useful on its own</h3><p>The file it builds follows an open, public-domain format: any other tool can use it, without Urna Abierta.</p></div>
           </div>
           <div class="acciones separado">
-            <a class="boton principal" href="https://github.com/bafif/urna-abierta-padrones/blob/main/README.en.md#download">Download the reader</a>
+            <a class="boton principal" href="https://github.com/bafif/urna-abierta-padrones/releases/latest" data-bajar="lector">Download the reader</a>
             <a class="boton otro" href="https://github.com/bafif/urna-abierta-padrones">See how it works</a>
           </div>
-          <p class="chico">For Windows, macOS and Linux, free and AGPL licensed. If there is no version to download yet, it runs from a terminal: <a href="https://github.com/bafif/urna-abierta-padrones/blob/main/docs/install.md#from-a-copy-of-the-repository">here is how</a>.</p>
+          <p class="chico">For Windows, macOS and Linux, free and AGPL licensed. Which file is yours and how to open it is in <a href="https://github.com/bafif/urna-abierta-padrones/blob/main/docs/install.md">its guide</a>.</p>
         </div>
       </section>
 
@@ -158,8 +158,8 @@
           </ol>
           <h3 class="separado">What to download</h3>
           <div class="rejilla descargas">
-            <div class="tarjeta"><h3>The installer</h3><p>It installs Urna Abierta on your server. It is all you need to start.</p><a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest">Download the installer</a></div>
-            <div class="tarjeta"><h3>The roll reader</h3><p>Only if your roll is a PDF or a photo: it reads it on your computer, without sending it anywhere, and builds the file for the app. <a href="#reader">More about the reader</a>.</p><a class="boton otro" href="https://github.com/bafif/urna-abierta-padrones/blob/main/README.en.md#download">Download the reader</a></div>
+            <div class="tarjeta"><h3>The installer</h3><p>It installs Urna Abierta on your server. It is all you need to start.</p><a class="boton principal" href="https://github.com/bafif/urna-abierta/releases/latest" data-bajar="instalador">Download the installer</a></div>
+            <div class="tarjeta"><h3>The roll reader</h3><p>Only if your roll is a PDF or a photo: it reads it on your computer, without sending it anywhere, and builds the file for the app. <a href="#reader">More about the reader</a>.</p><a class="boton otro" href="https://github.com/bafif/urna-abierta-padrones/releases/latest" data-bajar="lector">Download the reader</a></div>
           </div>
           <h3 class="separado">Where it can live</h3>
           <table>
@@ -189,6 +189,7 @@
         <p>AGPL-3.0-or-later license. This page measures nothing, has no cookies and loads nothing from other sites. The theme you pick is kept in your browser only.</p>
       </div>
     </footer>
+    <script src="../bajar.js"></script>
     <script src="../temas.js"></script>
     <script src="../aplicar-tema.js"></script>
     <script src="../tema-pagina.js"></script>

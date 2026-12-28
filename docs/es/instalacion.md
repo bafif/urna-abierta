@@ -2,7 +2,7 @@
 
 [English](../en/installation.md) · [Volver al README](../../README.md)
 
-**Todavía no hay una versión publicada, y no se usó en una elección real.** Antes de usarla, hacé un [simulacro](simulacro.md).
+**Todavía no se usó en una elección real.** Antes de usarla, hacé un [simulacro](simulacro.md).
 
 ## Probarla con personas inventadas
 
@@ -24,7 +24,7 @@ en un teléfono, activá el modo de dispositivo con F12, o seguí la [prueba en 
 Se baja de la página de releases de GitHub, para Windows, macOS o Linux: [Bajarlo y abrirlo](#bajarlo-y-abrirlo) dice cuál. Se abre en tu
 navegador y solo se ve desde tu computadora.
 
-Mientras no haya una versión publicada, se corre desde el código, en la carpeta del repo, con Node 26 y Podman:
+También se corre desde el código, en la carpeta del repo, con Node 26 y Podman:
 
 ```sh
 deploy/instalador.sh

@@ -3,10 +3,8 @@
 name: Tests
 
 on:
-  push:
-    branches: [main]
   pull_request:
-  # The release runs these first, and builds nothing if they fail.
+  # Every push to main is a version: release.yml runs these, and publishes nothing if they fail.
   workflow_call:
   workflow_dispatch:
   # Once a week, also what does not run on each pull request, against what Ubuntu and the base images are by then.
@@ -122,8 +120,8 @@ jobs:
           room: 'true'
       - run: node apps/installer/e2e/texto.ts
 
-  # The longest by far: two machines, an update, a failed one, a restore and a reboot. On main, once a week and
-  # before each release; a pull request that touches the server's scripts says in its description that it ran it.
+  # The longest by far: two machines, an update, a failed one, a restore and a reboot. On every push to
+  # main and once a week; a pull request that touches the server's scripts says in its description that it ran it.
   ssh:
     name: Installing over SSH (apps/installer/e2e/servidor.ts)
     if: github.event_name != 'pull_request'
@@ -137,12 +135,11 @@ jobs:
           room: 'true'
       - run: node apps/installer/e2e/servidor.ts
 
-  # The release builds the installers on each system and starts them before publishing; this does the same on every
-  # push, so that one that does not start shows up here and not when a version is tagged (both Mac ones, v0.1.0 and
-  # v0.1.1). The release skips it: its own installer job is this one.
+  # A version builds the installers on each system and starts them before it goes out; this does the same on every pull
+  # request, so that one that does not start shows up before it is merged. On main, the release's own job is this one.
   executable:
     name: The installer as a person downloads it (${{ matrix.os }})
-    if: github.ref_type != 'tag'
+    if: github.event_name != 'push'
     strategy:
       fail-fast: false
       matrix:
