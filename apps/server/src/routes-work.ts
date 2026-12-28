@@ -427,7 +427,16 @@ export function workRoutes(app: FastifyInstance, pool: pg.Pool) {
         await client.query('ROLLBACK');
         return reply.code(409).send({ error: 'already_decided' });
       }
-      if (decision === 'sumado') await client.query('UPDATE operations SET quarantined = false WHERE id = $1', [operation]);
+      if (decision === 'sumado') {
+        await client.query('UPDATE operations SET quarantined = false WHERE id = $1', [operation]);
+        // A tally that was not among the ones to choose from, with other numbers: the choice made without it no longer stands.
+        await client.query(
+          `DELETE FROM tally_decisions d USING operations added, operations chosen
+           WHERE added.id = $1 AND added.type = 'tally.submitted' AND d.table_id = added.table_id AND d.category = added.payload->>'category'
+             AND chosen.id = d.operation_id AND chosen.payload->'results' IS DISTINCT FROM added.payload->'results'`,
+          [operation],
+        );
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
