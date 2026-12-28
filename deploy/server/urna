@@ -222,6 +222,12 @@ certificate_ends() {
     openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2 || true
 }
 
+# Whether the certificate still works that many seconds from now.
+certificate_lasts() {
+  echo | timeout 10 openssl s_client -connect "${URNA_TLS_CHECK:-localhost:443}" -servername "$(site_address)" 2>/dev/null |
+    openssl x509 -noout -checkend "$1" >/dev/null 2>&1
+}
+
 # After wait_healthy failed. If the server already said why, that is enough. If it only did not answer yet and there is no
 # certificate, everything keeps running and it ends with 3: the first time it is almost always the ports. With a
 # certificate, not answering is a real failure.
@@ -518,7 +524,13 @@ status() {
     fi
   fi
   if clock_synchronized; then check "$(t 'la hora está sincronizada' 'the clock is synchronized')" ok; else check "$(t hora clock)" mal "$(t 'este servidor no sincroniza la hora' 'this server does not synchronize its clock')"; fi
-  if [ -n "$ends" ]; then check "$(t "certificado hasta: $ends" "certificate until: $ends")" ok; else check "$(t certificado certificate)" mal "$(t "todavía no hay, y sin él nadie entra. Let's Encrypt lo da cuando llega a este servidor por los puertos 80 y 443: abrí TCP 80 y 443, y UDP 443, en el firewall de la nube. Llega solo, aunque si los puertos estuvieron cerrados mucho tiempo puede tardar horas: «urna reiniciar» lo pide de nuevo enseguida" "there is none yet, and without it nobody gets in. Let's Encrypt issues it when it reaches this server on ports 80 and 443: open TCP 80 and 443, and UDP 443, in the cloud firewall. It arrives by itself, although if the ports were closed for a long time it can take hours: “urna reiniciar” asks for it again right away")"; fi
+  renewal=$(t "Se renueva solo cuando Let's Encrypt llega por los puertos 80 y 443: fijate que sigan abiertos en el firewall de la nube, y corré «urna reiniciar»" "It renews by itself when Let's Encrypt gets in through ports 80 and 443: check that they are still open in the cloud firewall, and run “urna reiniciar”")
+  if [ -n "$ends" ] && ! certificate_lasts 0; then
+    check "$(t certificado certificate)" mal "$(t "venció el $ends, y los teléfonos no dejan entrar. $renewal" "it expired on $ends, and phones do not let anyone in. $renewal")"
+  elif [ -n "$ends" ] && [ "${URNA_CERT:-ip}" != internal ] && ! certificate_lasts 86400; then
+    # The shortest one lasts six days and renews with two left. The one for trying it out lasts hours.
+    check "$(t certificado certificate)" mal "$(t "vence el $ends y todavía no se renovó. $renewal" "it expires on $ends and has not been renewed yet. $renewal")"
+  elif [ -n "$ends" ]; then check "$(t "certificado hasta: $ends" "certificate until: $ends")" ok; else check "$(t certificado certificate)" mal "$(t "todavía no hay, y sin él nadie entra. Let's Encrypt lo da cuando llega a este servidor por los puertos 80 y 443: abrí TCP 80 y 443, y UDP 443, en el firewall de la nube. Llega solo, aunque si los puertos estuvieron cerrados mucho tiempo puede tardar horas: «urna reiniciar» lo pide de nuevo enseguida" "there is none yet, and without it nobody gets in. Let's Encrypt issues it when it reaches this server on ports 80 and 443: open TCP 80 and 443, and UDP 443, in the cloud firewall. It arrives by itself, although if the ports were closed for a long time it can take hours: “urna reiniciar” asks for it again right away")"; fi
   [ "$problems" = 0 ] && t 'Todo en orden.' 'All in order.'
   return "$problems"
 }

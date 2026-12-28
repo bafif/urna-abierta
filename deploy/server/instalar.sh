@@ -129,6 +129,10 @@ else
 fi
 
 umask 077
+# Installing again starts from the .env that is there: what someone wrote by hand stays, unless this run brings its own.
+previous=$home/.env.anterior
+rm -f "$previous"
+[ ! -f "$home/.env" ] || cp "$home/.env" "$previous"
 cat >"$home/.env" <<EOF
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
 URNA_FIELD_KEY=$URNA_FIELD_KEY
@@ -152,6 +156,14 @@ URNA_S3_SECRET_ACCESS_KEY=${URNA_S3_SECRET_ACCESS_KEY:-}
 URNA_S3_PREFIX=${URNA_S3_PREFIX:-}
 ${URNA_EXTRA_ENV:-}
 EOF
+if [ -f "$previous" ]; then
+  # Without a bucket chosen now, the one it had. Half of one and half of the other would open neither.
+  if [ -z "${URNA_S3_ENDPOINT:-}" ] && grep -q '^URNA_S3_ENDPOINT=.' "$previous"; then sed -i '/^URNA_S3_/d' "$home/.env"; fi
+  # An old plain setup code would win over the new one.
+  awk -F= 'NR == FNR { set[$1] = 1; next } /^[A-Za-z_][A-Za-z0-9_]*=/ && $1 != "URNA_SETUP_CODE" && !($1 in set)' "$home/.env" "$previous" >"$home/.env.sumar"
+  cat "$home/.env.sumar" >>"$home/.env"
+  rm -f "$home/.env.sumar" "$previous"
+fi
 umask 022
 mkdir -p "$home/copias" "$home/fotos" "$home/.config/systemd/user/default.target.wants" "$home/.config/systemd/user/timers.target.wants"
 
@@ -193,7 +205,10 @@ WantedBy=timers.target
 EOF
 ln -sf ../urna-abierta.service "$home/.config/systemd/user/default.target.wants/urna-abierta.service"
 ln -sf ../urna-copia.timer "$home/.config/systemd/user/timers.target.wants/urna-copia.timer"
-chown -R urna:urna "$home"
+# Not everything inside: the volumes and the photos belong to the users of the containers, which may be running.
+chown urna:urna "$home" "$home/.env"
+chown -R urna:urna "$home/copias" "$home/.config"
+[ -n "$(ls -A "$home/fotos")" ] || chown urna:urna "$home/fotos"
 chmod 600 "$home/.env"
 
 run_as_urna() { runuser -u urna -- env XDG_RUNTIME_DIR="/run/user/$uid" HOME="$home" URNA_HOME="$home" "$@"; }
@@ -234,6 +249,9 @@ if [ "${URNA_SOLO_LLAVES:-}" = si ] && [ -n "${URNA_ADMIN_KEY:-}" ] && [ -d /etc
 fi
 
 say 'starting'
+# Installing again on a machine that already has it: the containers that exist keep the settings they were made with, so
+# they are made again. The data stays, in volumes and folders.
+run_as_urna podman pod rm -f urna >/dev/null 2>&1 || true
 # With a user session it starts through systemd, so that it comes back after a reboot.
 if [ -d "/run/user/$uid" ] && run_as_urna systemctl --user daemon-reload 2>/dev/null; then
   run_as_urna systemctl --user enable --now urna-copia.timer >/dev/null 2>&1 || true

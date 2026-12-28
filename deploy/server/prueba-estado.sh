@@ -20,9 +20,10 @@ cat >"$work/bin/curl" <<'EOF'
 printf '%s' "$FAKE_HEALTH"
 EOF
 printf '#!/bin/sh\necho yes\n' >"$work/bin/timedatectl"
-# There is a certificate only when FAKE_CERT says until when.
+# There is a certificate only when FAKE_CERT says until when. FAKE_LEFT is how many seconds it has left: plenty, if not said.
 cat >"$work/bin/openssl" <<'EOF'
 #!/bin/sh
+[ "$3" = -checkend ] && { [ "${FAKE_LEFT:-400000}" -gt "$4" ]; exit; }
 [ "$1" = x509 ] && [ -n "${FAKE_CERT:-}" ] && { echo "notAfter=$FAKE_CERT"; exit 0; }
 exit 1
 EOF
@@ -83,6 +84,17 @@ says 'bien   certificado hasta: Feb  1 00:00:00 2027 GMT'
 estado 'el bucket no anda' "$bucket" "$cert" FAKE_HEALTH='{"ok":true,"photos":{"storage":"s3","working":false}}'
 says 'FALLA  fotos: no se pueden guardar en el bucket fotos-prueba'
 says '«podman logs --tail 50 otra-server»'
+
+estado 'el certificado venció' '' "$cert" FAKE_LEFT=0 FAKE_HEALTH='{"ok":true}'
+says 'FALLA  certificado: venció el Feb  1 00:00:00 2027 GMT, y los teléfonos no dejan entrar'
+never 'Todo en orden'
+
+estado 'el certificado no se renueva' '' "$cert" FAKE_LEFT=3600 FAKE_HEALTH='{"ok":true}'
+says 'FALLA  certificado: vence el Feb  1 00:00:00 2027 GMT y todavía no se renovó'
+never 'Todo en orden'
+
+estado 'un certificado de prueba dura horas' 'URNA_CERT=internal' "$cert" FAKE_LEFT=3600 FAKE_HEALTH='{"ok":true}'
+says 'bien   certificado hasta'
 
 # In English: on a system that is not in Spanish, and when asked for it.
 estado 'in English, without a certificate yet' '' LANG=C.UTF-8

@@ -230,6 +230,19 @@ record('las dos también salen del servidor, al bucket, cifradas', sent.length =
 const state = attempt('exec', first.name, 'urna', 'estado').said;
 record('«urna estado» dice que está todo bien, y que las copias van al bucket', state.includes('Todo en orden') && state.includes(`bien   las copias también van al bucket ${bucket.name}`) && state.includes('versión: anterior'), state.split('\n'));
 
+// The installer runs again on the same machine, as someone who closed it before keeping the key would, with nothing said about the bucket.
+podman('exec', first.name, 'sh', '-c', `echo 'URNA_BACKUPS_KEPT=9' >> /opt/urna-abierta/.env`);
+const envBefore = podman('exec', first.name, 'cat', '/opt/urna-abierta/.env');
+const saidAgain = await installOn(first, { ...secrets, setupCode: newSecrets().setupCode });
+const envAfter = podman('exec', first.name, 'cat', '/opt/urna-abierta/.env');
+const line = (text: string, key: string) => text.split('\n').filter((each) => each.startsWith(`${key}=`)).join();
+record('volver a instalar encima aplica el código nuevo y conserva las claves, el bucket y lo que alguien sumó a mano',
+  saidAgain.at(-1)?.startsWith('ready ') === true && line(envAfter, 'URNA_SETUP_CODE_HASH') !== line(envBefore, 'URNA_SETUP_CODE_HASH') &&
+  ['POSTGRES_PASSWORD', 'URNA_FIELD_KEY', 'URNA_BACKUPS_KEPT', ...s3Settings.map((each) => each.split('=')[0]!)].every((key) => line(envAfter, key) !== '' && line(envAfter, key) === line(envBefore, key)) &&
+  asUrna(first, 'podman', 'exec', 'urna-server', 'printenv', 'URNA_SETUP_CODE_HASH') === line(envAfter, 'URNA_SETUP_CODE_HASH').split('=')[1], saidAgain);
+const stillThere = api(first, 'GET', '/elections', { token }).elections;
+record('y están los datos, las sesiones y las copias', stillThere?.[0]?.name === 'Simulacro' && stillThere[0].people === 30 && attempt('exec', first.name, 'urna', 'estado').said.includes('Todo en orden'), stillThere);
+
 const copy = join(work, 'copia.tar.age');
 podman('cp', `${first.name}:${backup}`, copy);
 
