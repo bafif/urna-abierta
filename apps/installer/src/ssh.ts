@@ -65,10 +65,11 @@ function connect(target: SshTarget, seen?: (fingerprint: string) => void): Promi
 }
 
 /**
- * How a user that is not root acts as root without a password: sudo, or doas where there is no sudo, as Alpine's cloud
- * images leave their user. Inside sh, whatever shell the user logs in with.
+ * How a user that is not root acts as root without a password: sudo, or doas where sudo does not let them, as Alpine's
+ * cloud images leave their user. Having sudo is not enough: the installation adds it to the machine, and that user keeps
+ * coming in through doas. Inside sh, whatever shell the user logs in with.
  */
-const asRoot = (command: string) => `sh -c 'if command -v sudo >/dev/null 2>&1; then exec sudo -n ${command}; else exec doas -n ${command}; fi'`;
+export const asRoot = (command: string) => `sh -c 'if sudo -n true 2>/dev/null; then exec sudo -n ${command}; else exec doas -n ${command}; fi'`;
 
 /** Whether it can get in and act as root, before asking the person anything else. */
 export async function checkSsh(target: SshTarget): Promise<'ok' | 'no_sudo'> {
