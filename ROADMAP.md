@@ -8,11 +8,6 @@ a lo demás.
 
 Lo que ya anda y cómo se probó está en [Qué se probó](docs/es/pruebas.md).
 
-## El día de la votación
-
-- [ ] En el lector, retomar la revisión donde quedó al recargar la página, y mostrar aparte cada fila que no se pudo leer
-      para completarla a mano.
-
 ## El partido, el instalador y el servidor
 
 - [ ] Las tareas de cada partido, armadas al crearlo: qué puede hacer cada una, cuál se apaga y qué permiso especial se le

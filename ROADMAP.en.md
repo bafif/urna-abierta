@@ -8,11 +8,6 @@ holds back the rest.
 
 What already works and how it was tested is in [What was tested](docs/en/testing.md).
 
-## Voting day
-
-- [ ] In the reader, picking the review up where it was when the page reloads, and showing separately each row that could not be
-      read, to fill it in by hand.
-
 ## The party, the installer and the server
 
 - [ ] Each party's tasks, set up when creating it: what each one can do, which one is turned off and which special permission a
