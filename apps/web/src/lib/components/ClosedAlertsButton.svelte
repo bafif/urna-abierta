@@ -1,6 +1,7 @@
 <script lang="ts">
   import { closedAlerts } from '../closed-alerts.svelte.ts';
   import { t } from '../i18n.svelte.ts';
+  import { nav } from '../nav.svelte.ts';
   import { pwa } from '../pwa.svelte.ts';
 
   let failed = $state(false);
@@ -20,5 +21,6 @@
   <p class="aclara">{t('closedAlerts.blocked')}</p>
 {:else if closedAlerts.state === 'unsupported'}
   <p class="aclara">{t(pwa.iphone && !pwa.installed ? 'closedAlerts.iphone' : 'closedAlerts.unsupported')}</p>
+  {#if pwa.iphone && !pwa.installed}<button class="boton secundario" onclick={() => nav.go('installIphone')}>{t('settings.installIphone')}</button>{/if}
 {/if}
 {#if failed}<p class="problema" role="alert">{t('closedAlerts.failed')}</p>{/if}

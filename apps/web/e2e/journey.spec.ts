@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { backOnline, enter, expectLeft, onIphone, openRoll, PHOTO, prepare, prepared, seed, totp, typeNumber } from './helpers.ts';
+import { backOnline, countToday, enter, expectLeft, onIphone, openRoll, PHOTO, prepare, prepared, seed, totp, typeNumber } from './helpers.ts';
 
 test.beforeEach(({ page }) => {
   page.on('dialog', (dialog) => void dialog.accept());
@@ -330,7 +330,7 @@ test('with several days, each night ends the day and the next one continues', as
   const page = await prepared(context, demo.tables[0]!.invitations[0]!);
   await page.getByTestId('person').first().click();
   await page.getByRole('button', { name: 'Volver' }).click();
-  await page.getByRole('button', { name: 'Ya cerró la mesa: contar los sobres' }).click();
+  await countToday(page);
   await typeNumber(page, 1);
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('heading')).toHaveText('Por hoy ya está');
@@ -595,7 +595,9 @@ test('on an iPhone, a number carries the session into the installed app', async 
   test.skip(!onIphone(), 'Only an iPhone gives the installed app its own storage.');
   const demo = await seed(request, { size: 10 });
   await enter(page, demo.tables[0]!.invitations[0]!);
-  await page.getByRole('button', { name: 'Preparar la mesa' }).click();
+  // Offered, never in the way: the table can be prepared right here.
+  await expect(page.getByRole('button', { name: 'Preparar la mesa' })).toBeVisible();
+  await page.getByTestId('install-iphone').getByRole('button').click();
   const code = (await page.getByTestId('handoff-code').innerText()).replace(/\D/g, '');
   expect(code).toHaveLength(8);
 
@@ -617,4 +619,26 @@ test('the signal comes back by itself after a closed door', async ({ context, re
   await context.setOffline(false);
   await backOnline(page);
   await expect(page.getByTestId('sync-status')).toContainText('Todo enviado', { timeout: 20_000 });
+});
+
+test('a table left without its poll watcher gets its count from the chief, and it says who entered it', async ({ page, request }) => {
+  const demo = await seed(request, { size: 10, startsInDays: 0 });
+  await enter(page, demo.links.jefe!);
+  await page.getByRole('button', { name: /Mesa 12/ }).first().click();
+  await page.getByTestId('enter-tally').first().click();
+  await typeNumber(page, 3);
+  for (let left = 0; left < 6 && !(await page.getByTestId('tally-total').isVisible()); left += 1) await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByTestId('tally-total')).toHaveText('3');
+  // With no signal nothing is lost, and trying again does not make a second version. WebKit cannot cut it here.
+  if (!onIphone()) {
+    await page.route('**/api/sync/push', async (route) => {
+      await route.fetch();
+      await route.abort();
+    }, { times: 1 });
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('No se pudo guardar')).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByTestId('tally-by')).toHaveText('Lo cargó Rubén.');
+  await expect(page.getByTestId('tally-by')).toHaveCount(1);
 });

@@ -42,14 +42,14 @@ There is no iPhone emulator for Linux: Apple's only runs on a Mac. The WebKit te
 neither the installation nor the Safari rule that deletes a site's data after 7 days of use without visiting it.
 
 That is why the iPhone gets tested with a server with HTTPS, where opening the link is enough. **That test is pending.** Meanwhile, the
-risk is limited: a three-day election, with the table prepared the day before, does not reach those 7 days. If it still
-loses data, what was sent remains on the server and the poll watcher prepares the table again.
+risk is limited: a three-day election, with the table prepared the day before, does not reach those 7 days. If Safari
+still erases something, the phone gets back in by itself and downloads the table again, with what had already been sent.
 
 The steps of that test:
 
 | When | What to do | What must happen |
 |---|---|---|
-| Day 1, with signal | Open the link, tap **Prepare the table**, follow the steps to add it to the home screen and open it from the icon | It gets in with the number it showed. In **Settings**, **Installed** says “yes” |
+| Day 1, with signal | Open the link and tap **Install the app**, follow the steps to add it to the home screen and open it from the icon | It gets in with the number it showed. In **Settings**, **Installed** says “yes” |
 | Day 1 | Tap **Prepare the table** | In **Settings**, check whether **Protected storage** says “yes” |
 | Day 1 | Turn on airplane mode, close the app and open it | It opens anyway |
 | Day 1 | Cross out 20 people and restart the phone | They remain crossed out and **Data intact** says “yes” |

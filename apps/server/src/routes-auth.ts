@@ -2,7 +2,7 @@ import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { dayIn, mainRole, MAX_PARTY_THEMES, SECURITY_PROFILES, storedPhone, themeProblems } from '@urna-abierta/domain';
-import { attemptLimiter, audit, authenticated, can, forgetActors, getSetting, hashToken, inTransaction, needsSecondFactor, newToken, newTotpSecret, seal, securityProfile, setSetting, totpStep, unseal, type Actor } from './actor.ts';
+import { type Actor, attemptLimiter, audit, authenticated, can, DEVICE_IDLE_DAYS, forgetActors, getSetting, hashToken, inTransaction, loadActor, needsSecondFactor, newToken, newTotpSecret, seal, securityProfile, setSetting, totpStep, unseal } from './actor.ts';
 import { clock } from './clock.ts';
 import { rollRevision, tableRoll } from './routes-sync.ts';
 import { pushKey } from './push.ts';
@@ -33,6 +33,19 @@ async function newDevice(pool: pg.Pool, userId: string, mayEnroll: boolean): Pro
   await pool.query('INSERT INTO devices (id, user_id, token_hash, may_enroll) VALUES ($1, $2, $3, $4)', [randomUUID(), userId, hashToken(token), mayEnroll]);
   return token;
 }
+
+/**
+ * The same credential, kept by the browser where no script of the page can read it, and sent only to these routes.
+ * Safari erases what a page stored after a week without opening it, but not this: with it the phone gets back in by
+ * itself, and brings its table from the server again. Anywhere else, it does nothing.
+ */
+const DEVICE_COOKIE = 'urna_aparato';
+function keepDevice(request: FastifyRequest, reply: FastifyReply, token: string | null): void {
+  const secure = request.protocol === 'https' ? '; Secure' : '';
+  void reply.header('set-cookie', `${DEVICE_COOKIE}=${token ?? ''}; Path=/api/auth; HttpOnly; SameSite=Strict${secure}; Max-Age=${token ? DEVICE_IDLE_DAYS * 86_400 : 0}`);
+}
+const keptDevice = (request: FastifyRequest): string | null =>
+  new RegExp(`(?:^|; )${DEVICE_COOKIE}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(request.headers.cookie ?? '')?.[1] ?? null;
 
 /**
  * The installer leaves on the server only the hash of the setup code, in URNA_SETUP_CODE_HASH: the cloud keeps what
@@ -129,7 +142,9 @@ export function authRoutes(app: FastifyInstance, pool: pg.Pool) {
     if (!userId) return reply.code(409).send({ error: 'already_set_up' });
     await setSetting(pool, 'responsibility_accepted', { at: new Date().toISOString(), by: userId });
     await audit(pool, { userId } as never, 'setup', userId);
-    return { token: await newDevice(pool, userId, true) };
+    const device = await newDevice(pool, userId, true);
+    keepDevice(request, reply, device);
+    return { token: device };
   });
 
   /** The theme chosen in the installer, which arrives right after the server starts and before anyone gets in. */
@@ -164,21 +179,39 @@ export function authRoutes(app: FastifyInstance, pool: pg.Pool) {
   app.post<{ Body: { token?: unknown } }>('/api/auth/redeem', async (request, reply) => {
     const { token } = request.body ?? {};
     if (typeof token !== 'string') return reply.code(400).send({ error: 'invalid_request' });
-    if (guesses.blocked(request.ip)) return reply.code(429).send({ error: 'too_many_attempts' });
+    // Only the short code can be guessed. A link is too long for that, and a whole school may share one address:
+    // opening used links again must not keep out someone with a good one.
     const short = /^\d{8}$/.test(token);
-    if (short && codeGuesses.blocked('codes')) return reply.code(429).send({ error: 'too_many_attempts' });
+    if (short && (guesses.blocked(request.ip) || codeGuesses.blocked('codes'))) return reply.code(429).send({ error: 'too_many_attempts' });
     const used = await pool.query(
       `UPDATE invitations SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id, may_enroll`,
       [hashToken(token)],
     );
     const userId = used.rows[0]?.user_id;
     if (!userId) {
-      guesses.failed(request.ip);
-      if (short) codeGuesses.failed('codes');
+      if (short) {
+        guesses.failed(request.ip);
+        codeGuesses.failed('codes');
+      }
       return reply.code(410).send({ error: 'invitation_not_valid' });
     }
     await audit(pool, { userId } as never, 'device.joined', userId);
-    return { token: await newDevice(pool, userId, used.rows[0].may_enroll) };
+    const device = await newDevice(pool, userId, used.rows[0].may_enroll);
+    keepDevice(request, reply, device);
+    return { token: device };
+  });
+
+  /** A phone whose browser erased what the app had stored: the same device gets in again, if it still may. */
+  app.post('/api/auth/resume', async (request, reply) => {
+    const kept = keptDevice(request);
+    const actor = kept ? await loadActor(pool, kept) : null;
+    if (!kept || !actor) {
+      if (kept) keepDevice(request, reply, null);
+      return reply.code(401).send({ error: 'not_authenticated' });
+    }
+    keepDevice(request, reply, kept);
+    await audit(pool, actor, 'device.resumed', actor.userId);
+    return { token: kept };
   });
 
   /** A short code to bring this person's session to an installed app, which on iPhone starts empty. */
@@ -233,7 +266,8 @@ export function authRoutes(app: FastifyInstance, pool: pg.Pool) {
   });
 
   /** This device stops getting in: whoever had its credential, or finds it later on a shared computer, gets nothing. */
-  app.post('/api/auth/logout', { preHandler: beforeSecondFactor }, async (request) => {
+  app.post('/api/auth/logout', { preHandler: beforeSecondFactor }, async (request, reply) => {
+    keepDevice(request, reply, null);
     await pool.query('UPDATE devices SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL', [request.actor.deviceId]);
     forgetActors();
     await audit(pool, request.actor, 'device.logged_out', request.actor.userId);

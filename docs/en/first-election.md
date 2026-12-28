@@ -118,8 +118,8 @@ Ask poll watchers, one or two days before and with signal, to:
 - open their link and tap “Start”;
 - tap “Prepare the table”, which downloads the roll to the phone so it works without signal;
 - try “Practice”, with invented people;
-- on iPhone, add the app to the home screen and get in with the number they get from **Settings**, “Install on the iPhone”. It works for
-  15 minutes and only once.
+- on iPhone, there is nothing to install: it works just the same from Safari. Whoever wants the icon on the home screen adds it from
+  **Settings**, “Install on the iPhone”, and gets in with the number it shows.
 
 In “Poll watchers”, each table says whether its poll watcher “has not joined yet”, joined and still has to prepare the table, or
 already prepared it, with the ones missing something first. Each chief sees the same for their tables in “See how it goes” until the
@@ -145,6 +145,11 @@ the photo of the tally sheet.
 
 If two poll watchers enter different numbers at the same table, “two different vote counts” appears: talk to the table and tap “This one
 stands” on the right one.
+
+If a table was left without its poll watcher, because their battery ran out or they had to leave, their chief or someone from
+coordination opens that table from “See how it is going” and taps “Enter” on each category without numbers. Who entered them is noted.
+
+If someone counts the envelopes after midnight or the next morning, the app asks which day they are from.
 
 Before closing, check table by table that the count and the photo are there, and that poll watchers see “Everything arrived”. Then tap
 “Close the election”: what arrives later is kept apart and does not count. From then on, poll watchers and chiefs no longer see the roll;

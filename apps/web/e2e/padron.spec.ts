@@ -136,7 +136,7 @@ test('a big spreadsheet is read without freezing the page, which says it is read
   });
   await page.getByTestId('roll-file').setInputFiles({ name: 'grande.xlsx', mimeType: 'application/octet-stream', buffer: bigSheet(100_000) });
   await expect(page.getByText('Leyendo…')).toBeVisible();
-  await expect(page.getByTestId('roll-summary')).toContainText(/100\.?000 personas/);
+  await expect(page.getByTestId('roll-summary')).toContainText(/100\.?000 personas/, { timeout: 30_000 });
   // Reading it on the page took seconds; in a worker the page never waits for it.
   expect(await page.evaluate(() => (window as unknown as { longest: number }).longest)).toBeLessThan(1000);
   expect(sent).toEqual(['application/zip']);

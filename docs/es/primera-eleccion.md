@@ -118,8 +118,8 @@ Pediles a los fiscales que, uno o dos días antes y con señal:
 - abran su link y toquen «Empezar»;
 - toquen «Preparar la mesa», que baja el padrón al teléfono para usarlo sin señal;
 - prueben «Practicar», con personas inventadas;
-- en iPhone, agreguen la app a la pantalla de inicio y entren con el número que les da **Ajustes**, «Instalar en el iPhone». Vale por 15
-  minutos y una sola vez.
+- en iPhone, no hace falta instalar nada: funciona igual desde Safari. Quien quiera el ícono en la pantalla de inicio lo agrega desde
+  **Ajustes**, «Instalar en el iPhone», y entra con el número que le muestra.
 
 En «Fiscales», cada mesa dice si su fiscal «todavía no entró», si entró y falta que prepare la mesa, o si ya la preparó, con las que
 faltan primero. Cada jefe ve lo mismo para sus mesas en «Ver cómo va» hasta el primer día de votación. Si practicó, no se ve: eso queda
@@ -145,6 +145,11 @@ saca la foto del acta.
 
 Si dos fiscales cargan números distintos en la misma mesa, aparece «dos escrutinios distintos»: hablá con la mesa y tocá «Vale esta» en
 la que corresponde.
+
+Si una mesa se quedó sin fiscal, porque se le acabó la batería o se tuvo que ir, su jefe o alguien de coordinación entra a esa mesa desde
+«Ver cómo va» y toca «Cargar» en cada categoría que no tenga números. Queda anotado quién los cargó.
+
+Si alguien cuenta los sobres después de medianoche o a la mañana siguiente, la app le pregunta de qué día son.
 
 Antes de cerrar, revisá mesa por mesa que estén el escrutinio y la foto, y que los fiscales vean «Todo llegó bien». Después tocá «Cerrar
 la elección»: lo que llegue después queda aparte y no cuenta. Desde ese momento, fiscales y jefes ya no ven el padrón; cada teléfono lo

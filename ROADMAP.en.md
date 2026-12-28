@@ -10,15 +10,6 @@ What already works and how it was tested is in [What was tested](docs/en/testing
 
 ## Voting day
 
-- [ ] Moving a poll watcher who already prepared their table to another one, with their phone switching to the new roll by
-      itself.
-- [ ] Opening at once with bad signal, with what the phone already has saved and without waiting for the network.
-- [ ] Recognizing a table by its identifier when the roll is uploaded again, even if its name was changed.
-- [ ] Recording on the right day the envelopes that are counted after midnight.
-- [ ] Entering the count of a table that was left without a poll watcher.
-- [ ] A clearer start for poll watchers with an iPhone, where the app is better installed before starting.
-- [ ] Several people getting in at once from the same network, as happens in a school with wifi.
-- [ ] Installing again on the same server and having it take the new settings.
 - [ ] In the reader, picking the review up where it was when the page reloads, and showing separately each row that could not be
       read, to fill it in by hand.
 
@@ -27,7 +18,6 @@ What already works and how it was tested is in [What was tested](docs/en/testing
 - [ ] Each party's tasks, set up when creating it: what each one can do, which one is turned off and which special permission a
       person gets, always with the party's responsibility in plain sight.
 - [ ] Asking for the fixed address before writing the text to paste, so that the server starts with it on any cloud.
-- [ ] Warning in `urna estado` when the certificate is about to expire.
 - [ ] Applying for SignPath's free signature for the Windows installer.
 
 ## With real people and devices

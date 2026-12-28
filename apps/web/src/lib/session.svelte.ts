@@ -7,6 +7,8 @@ export const API = `${resolve('/')}api`;
 const TOKEN_KEY = 'urna-abierta-token';
 const ME_KEY = 'urna-abierta-me';
 const INVITATION_KEY = 'urna-abierta-invitacion';
+/** Someone chose to leave on this device: it does not let itself back in. */
+const LEFT_KEY = 'urna-abierta-salio';
 
 export class ApiError extends Error {
   constructor(
@@ -77,6 +79,8 @@ class Session {
   setupCode = $state('');
   /** The invitation could not be used: 'used', or 'no_signal' while it can still be tried again. */
   invitationProblem = $state<'used' | 'no_signal' | null>(null);
+  /** It just got back in after the browser erased everything: what it had comes again from the server. */
+  recovered = false;
   /** This device had access and it was taken away. */
   revoked = $state(false);
   /** The server could not be reached and there is nothing saved to work with. */
@@ -110,8 +114,12 @@ class Session {
 
   private setToken(token: string): void {
     this.token = token;
+    // Who had this device before is not who has it now, even if the server cannot say yet who that is.
+    this.me = null;
+    localStorage.removeItem(ME_KEY);
     this.revoked = false;
     localStorage.setItem(TOKEN_KEY, token);
+    localStorage.removeItem(LEFT_KEY);
   }
 
   async start(): Promise<void> {
@@ -121,9 +129,28 @@ class Session {
     this.setupCode = hash.get('setup') ?? '';
     // The link does not stay in the address or in the history.
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // Someone with their table on the phone starts with what is saved: with bad signal, the server can take long to
+    // answer or never do it, and there are people waiting to vote. A link just opened may be someone else's: it goes first.
+    if (this.token && this.me && !localStorage.getItem(INVITATION_KEY)) {
+      this.ready = true;
+      await this.refresh();
+      return;
+    }
     await this.usePendingInvitation();
+    if (!this.token && !localStorage.getItem(LEFT_KEY)) await this.resume();
     await this.refresh();
     this.ready = true;
+  }
+
+  /** The browser erased what the app had stored, as Safari does after a week: the server still knows this device. */
+  private async resume(): Promise<void> {
+    try {
+      const { token } = await this.api<{ token: string }>('/auth/resume', { method: 'POST' });
+      this.setToken(token);
+      this.recovered = true;
+    } catch {
+      // Someone who never got in here, or no signal: they start as always.
+    }
   }
 
   /** Separate from the start, so that it can be tried again once there is signal. */
@@ -155,6 +182,11 @@ class Session {
   }
 
   async refresh(): Promise<void> {
+    // At the same time: one after the other, with bad signal, is twice the wait.
+    await Promise.all([this.refreshPublic(), this.refreshMe()]);
+  }
+
+  private async refreshPublic(): Promise<void> {
     try {
       const open = await this.api<{ setupNeeded: boolean; party: { theme: string }; themes: Theme[] }>('/public');
       this.setupNeeded = open.setupNeeded;
@@ -163,18 +195,19 @@ class Session {
     } catch {
       this.unreachable = !this.me;
     }
-    await this.refreshMe();
   }
 
-  /** Only who this is and their table: asked again now and then while a poll watcher works. */
-  async refreshMe(): Promise<void> {
-    if (!this.token) return;
+  /** Only who this is and their table: asked again now and then while a poll watcher works. Says whether the server answered. */
+  async refreshMe(): Promise<boolean> {
+    if (!this.token) return false;
     try {
       this.me = await this.api<Me>('/me');
       localStorage.setItem(ME_KEY, JSON.stringify(this.me));
+      return true;
     } catch (error) {
       // Without signal, what was saved is enough. Only a refusal from the server changes anything.
       if (error instanceof ApiError && error.status === 401) this.revoked = true;
+      return false;
     }
   }
 
@@ -210,6 +243,7 @@ class Session {
   forget(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(ME_KEY);
+    localStorage.setItem(LEFT_KEY, '1');
     this.token = null;
     this.me = null;
     this.revoked = false;

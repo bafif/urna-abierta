@@ -206,7 +206,14 @@ fixed list; roles are editable combinations. The server checks every request and
   wrote in it with random references, one per person, and the log records that it was done.
 - Each person gets in with a single-use invitation, which becomes a credential for that device. The municipal and national profiles
   also ask for a TOTP code on each device, except for poll watchers, who only see their table.
-- On iPhone, the installed app starts with its own empty storage: it gets in with an 8-digit number, single-use and valid for 15 minutes.
+- The server is the source of truth, and the phone keeps only what it needs to work without signal. The browser also keeps the credential
+  in an `HttpOnly` cookie, which the page cannot read and which only serves to get back in. If Safari erases what was stored after a week
+  without opening the app, the phone gets in by itself and downloads its table again, with everything crossed out. Only what had not been
+  sent is lost.
+- A phone whose table changed sends what it had noted for the earlier one, lets go of that roll and prepares the new one. If someone else
+  prepared it, what they did not send stays apart on the phone, for up to 30 days, and goes out when they get in again.
+- On iPhone, installing the app is optional. Installed, it starts with its own empty storage: it gets in with an 8-digit number,
+  single-use and valid for 15 minutes.
 
 ## Roll format
 

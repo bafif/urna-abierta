@@ -29,7 +29,18 @@ export const enum PhotoState {
   Refused = 2,
 }
 
+/** What a phone still had to send for a table when it passed to other hands. It goes out when its owner gets in again. */
+export interface ParkedWork {
+  id?: number;
+  owner: string;
+  table: string;
+  at: number;
+  operations: Operation[];
+  photos: { sha256: string; bytes: ArrayBuffer }[];
+}
+
 export class UrnaDatabase extends Dexie {
+  parked!: Table<ParkedWork, number>;
   photos!: Table<StoredPhoto, string>;
   electors!: Table<RollEntry, string>;
   operations!: Table<StoredOperation, string>;
@@ -39,6 +50,7 @@ export class UrnaDatabase extends Dexie {
     super(name);
     this.version(1).stores({ electors: 'id', operations: 'id, [queue+order]', meta: 'key' });
     this.version(2).stores({ photos: 'sha256, sent' });
+    this.version(3).stores({ parked: '++id' });
   }
 
   async getMeta<T>(key: string): Promise<T | undefined> {

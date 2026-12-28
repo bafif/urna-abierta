@@ -56,6 +56,17 @@ function server(options: { rejectIds?: string[] } = {}) {
 }
 
 describe('syncOnce', () => {
+  it('tells a table that is not theirs from any other refusal, and loses nothing', async () => {
+    const answer = (status: number, error: string) => (async () => json({ error }, status)) as unknown as typeof fetch;
+    for (const [status, error, result] of [[403, 'forbidden', 'foreign'], [403, 'second_factor_needed', 'failed'], [410, 'table_moved', 'closed'], [500, 'failed', 'failed']] as const) {
+      const full = memoryStore([makeOperation(1)]);
+      expect(await syncOnce(full.store, 'm-1', '/api', answer(status, error))).toBe(result);
+      expect(full.state.queue).toHaveLength(1);
+      expect(await syncOnce(memoryStore([]).store, 'm-1', '/api', answer(status, error))).toBe(result);
+      expect(await pushNow(full.store, 'm-1', [makeOperation(2)], '/api', answer(status, error))).toBe(false);
+    }
+  });
+
   it('sends everything in small batches and advances the cursor', async () => {
     const { store, state } = memoryStore(Array.from({ length: 120 }, (_, i) => makeOperation(i)));
     const { received, request } = server();

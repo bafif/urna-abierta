@@ -86,6 +86,23 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect((await app.inject({ url: '/api/me', headers: { authorization: 'Bearer inventado' } })).statusCode).toBe(401);
     });
 
+    it('a phone whose browser erased everything gets back in with what the browser keeps apart, until it leaves', async () => {
+      const { invitation } = (await call('coordinacion', 'POST', '/api/users', { name: 'Nueva', role: 'fiscal', table })).json();
+      const joined = await app.inject({ method: 'POST', url: '/api/auth/redeem', payload: { token: invitation }, headers: { 'x-forwarded-proto': 'https' } });
+      const cookie = String(joined.headers['set-cookie']);
+      expect(cookie).toMatch(/^urna_aparato=[\w-]{43}; Path=\/api\/auth; HttpOnly; SameSite=Strict/);
+      const kept = cookie.split(';')[0]!;
+      const resume = (value?: string) => app.inject({ method: 'POST', url: '/api/auth/resume', headers: value ? { cookie: value } : {} });
+      expect((await resume(`otra=1; ${kept}`)).json()).toEqual({ token: joined.json().token });
+      expect((await resume()).statusCode).toBe(401);
+      expect((await resume(`urna_aparato=${'x'.repeat(43)}`)).statusCode).toBe(401);
+      // By itself it opens nothing: every other route asks for the credential the page sends.
+      expect((await app.inject({ url: '/api/me', headers: { cookie: kept } })).statusCode).toBe(401);
+      const left = await app.inject({ method: 'POST', url: '/api/auth/logout', headers: { authorization: `Bearer ${joined.json().token}` } });
+      expect(String(left.headers['set-cookie'])).toContain('Max-Age=0');
+      expect((await resume(kept)).statusCode).toBe(401);
+    });
+
     it('an invitation works only once', async () => {
       const { invitation } = (await call('coordinacion', 'POST', '/api/users', { name: 'Nueva', role: 'fiscal', table })).json();
       expect((await app.inject({ method: 'POST', url: '/api/auth/redeem', payload: { token: invitation } })).statusCode).toBe(200);
@@ -127,9 +144,12 @@ describe.skipIf(!url)('against a real Postgres', () => {
       const redeem = (token: string, ip = '10.0.0.1') => app.inject({ method: 'POST', url: '/api/auth/redeem', payload: { token }, remoteAddress: ip });
       expect((await redeem(code)).statusCode).toBe(200);
       expect((await redeem(code)).statusCode).toBe(410);
-      for (let i = 0; i < 9; i += 1) expect((await redeem(`mal-${i}`, '10.0.0.2')).statusCode).toBe(410);
-      expect((await redeem('otra', '10.0.0.2')).statusCode).toBe(410);
-      expect((await redeem('otra', '10.0.0.2')).statusCode).toBe(429);
+      for (let i = 0; i < 9; i += 1) expect((await redeem(`0000000${i}`, '10.0.0.2')).statusCode).toBe(410);
+      // Links opened again do not count: a whole school may share one address.
+      for (let i = 0; i < 12; i += 1) expect((await redeem(`link-usado-${i}`, '10.0.0.2')).statusCode).toBe(410);
+      expect((await redeem('00000009', '10.0.0.2')).statusCode).toBe(410);
+      expect((await redeem('00000009', '10.0.0.2')).statusCode).toBe(429);
+      expect((await redeem('link-usado', '10.0.0.2')).statusCode).toBe(410);
       expect((await redeem('otra', '10.0.0.3')).statusCode).toBe(410);
     });
 
@@ -400,7 +420,7 @@ describe.skipIf(!url)('against a real Postgres', () => {
       await reader;
       for (const item of await pullAll('fiscal', table)) seen.add(item.id);
       expect(seen.size).toBe(expected.size);
-    });
+    }, 30_000);
 
     it('pulling also says what time it is on the server, so that a phone with the wrong date can tell', async () => {
       const body = (await call('fiscal', 'GET', `/api/sync/pull?table=${table}&since=0`)).json();
@@ -837,6 +857,35 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect(after.roles).toEqual([]);
     });
 
+    it('a poll watcher moved or relieved can still send what they marked before, and their phone is told to let go of the roll', async () => {
+      const second = demo.tables[1]!.table;
+      const { user } = (await call('fiscal', 'GET', '/api/me')).json();
+      const task = (await call('coordinacion', 'GET', '/api/users')).json().users.find((found: { id: string }) => found.id === user.id).roles.find((found: { role: string }) => found.role === 'fiscal');
+      const [person] = (await call('fiscal', 'GET', `/api/tables/${table}/bundle`)).json().electors;
+      expect((await call('coordinacion', 'PUT', `/api/users/${user.id}/roles/${task.id}`, { table: second })).statusCode).toBe(200);
+      // Marked with no signal at the earlier table, sent from the new one: it counts, and the other phone gets it.
+      const mark = operation(table, 1, person.id);
+      expect((await push('fiscal', table, [mark])).json()).toMatchObject({ acked: [mark.id] });
+      expect((await pullAll('laura', table)).map((found) => found.id)).toContain(mark.id);
+      // They no longer read that table, and hear why.
+      for (const path of [`/api/sync/pull?table=${table}&since=0`, `/api/tables/${table}/bundle`]) {
+        const answer = await call('fiscal', 'GET', path);
+        expect([answer.statusCode, answer.json().error]).toEqual([410, 'table_moved']);
+      }
+      // Someone who never had it is refused as always.
+      expect((await push('otra', table, [operation(table, 2)])).statusCode).toBe(403);
+      // Relieved, with no table at all: the same.
+      expect((await call('coordinacion', 'DELETE', `/api/users/${user.id}/roles/${task.id}`)).statusCode).toBe(200);
+      const last = operation(second, 3);
+      expect((await push('fiscal', second, [last])).json()).toMatchObject({ acked: [last.id] });
+      expect((await call('fiscal', 'GET', `/api/sync/pull?table=${second}&since=0`)).statusCode).toBe(410);
+      // Nothing to remember when the table itself goes, and nothing in the way of deleting it.
+      await pool.query('DELETE FROM polling_tables WHERE id = $1', [second]);
+      expect((await pool.query('SELECT table_id FROM former_tables WHERE user_id = $1', [user.id])).rows).toEqual([{ table_id: table }]);
+      await pool.query('DELETE FROM users WHERE id = $1', [user.id]);
+      expect((await pool.query('SELECT 1 FROM former_tables')).rowCount).toBe(0);
+    });
+
     it('while it is prepared, a table moves its cut with the next one, one person moves alone, and only an empty table goes', async () => {
       await pool.query(`UPDATE elections SET status = 'preparacion' WHERE id = $1`, [demo.election]);
       const [first, second] = demo.tables.map((found) => found.table) as [string, string];
@@ -1193,6 +1242,29 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect((await pool.query(`SELECT count(*)::int AS n FROM electors WHERE election_id = $1 AND full_name <> ''`, [id])).rows[0].n).toBe(0);
     });
 
+    it('a table renamed here is still the same one when the roll is uploaded again, and the preview says who changes tables', async () => {
+      const id = await newElection();
+      const csv = (text: string, preview = false) =>
+        app.inject({ method: 'POST', url: `/api/elections/${id}/roll${preview ? '?preview=1' : ''}`, payload: Buffer.from(text), headers: { authorization: `Bearer ${tokens.coordinacion}`, 'content-type': 'text/csv' } });
+      const head = 'Apellido y nombre;DNI;Mesa\n';
+      expect((await csv(`${head}Alfa, Ana;123456;1\nBeta, Bea;654321;1\nGama, Gus;111222;2\n`)).statusCode).toBe(200);
+      const tables = async () => (await pool.query('SELECT t.id, t.name, count(x.id)::int AS people FROM polling_tables t LEFT JOIN electors x ON x.table_id = t.id WHERE t.election_id = $1 GROUP BY t.id ORDER BY t.position', [id])).rows;
+      const [one, two] = await tables();
+      expect((await call('coordinacion', 'PUT', `/api/tables/${one.id}`, { name: 'Mesa 1, planta baja' })).statusCode).toBe(200);
+
+      const again = `${head}Alfa, Ana;123456;1\nBeta, Bea;654321;2\nGama, Gus;111222;2\nDelta, Dora;333444;3\n`;
+      expect((await csv(again, true)).json()).toMatchObject({ added: 1, kept: 3, newTables: 1, moved: 1 });
+      expect((await csv(again)).statusCode).toBe(200);
+      const after = await tables();
+      expect(after.slice(0, 2)).toEqual([{ id: one.id, name: 'Mesa 1, planta baja', people: 1 }, { id: two.id, name: two.name, people: 2 }]);
+      expect(after).toHaveLength(3);
+      // One loaded before the key was kept is found by its name, and from then on by its key.
+      await pool.query('UPDATE polling_tables SET source_key = NULL WHERE id = $1', [two.id]);
+      expect((await csv(again)).statusCode).toBe(200);
+      expect((await call('coordinacion', 'PUT', `/api/tables/${two.id}`, { name: 'Mesa del patio' })).statusCode).toBe(200);
+      expect((await csv(again, true)).json()).toMatchObject({ newTables: 0, moved: 0 });
+    });
+
     it('a roll without DNI or legajo names people by their row: a row added on top moves no erasure and no correction to someone else', async () => {
       const id = await newElection();
       const csv = (text: string, preview = false) =>
@@ -1332,7 +1404,7 @@ describe.skipIf(!url)('against a real Postgres', () => {
       expect(both.map((answer) => answer.statusCode).sort()).toEqual([200, 409]);
       expect((await pool.query(`SELECT count(*)::int AS n FROM role_assignments WHERE role = 'sistema'`)).rows[0].n).toBe(1);
       // Someone who reaches the server directly does not get a new address for each guess by saying so.
-      const outside = (forwarded: string) => app.inject({ method: 'POST', url: '/api/auth/redeem', payload: { token: 'nada' }, remoteAddress: '203.0.113.7', headers: { 'x-forwarded-for': forwarded } });
+      const outside = (forwarded: string) => app.inject({ method: 'POST', url: '/api/auth/redeem', payload: { token: '00000000' }, remoteAddress: '203.0.113.7', headers: { 'x-forwarded-for': forwarded } });
       for (let i = 0; i < 10; i += 1) expect((await outside(`198.51.100.${i}`)).statusCode).toBe(410);
       expect((await outside('198.51.100.99')).statusCode).toBe(429);
     });

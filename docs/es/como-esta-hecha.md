@@ -201,7 +201,14 @@ puede ver.
   del padrón que escribían las primeras versiones por referencias al azar, una por persona, y el registro anota que se hizo.
 - Cada persona entra con una invitación de un solo uso, que se convierte en una credencial de ese dispositivo. Los perfiles municipal
   y nacional piden además un código TOTP en cada dispositivo, salvo al fiscal, que solo ve su mesa.
-- En iPhone, la app instalada arranca con su propio almacenamiento vacío: entra con un número de 8 cifras, de un solo uso y 15 minutos.
+- El servidor es la fuente de verdad, y el teléfono guarda solo lo que hace falta para trabajar sin señal. El navegador conserva además
+  la credencial en una cookie `HttpOnly`, que la página no puede leer y que sirve solo para volver a entrar. Si Safari borra lo guardado
+  después de una semana sin abrir la app, el teléfono entra solo y baja su mesa otra vez, con todo lo tachado. Se pierde únicamente lo que
+  no se había enviado.
+- Un teléfono cuya mesa cambió manda lo que tenía anotado para la anterior, suelta ese padrón y prepara el nuevo. Si lo preparó otra
+  persona, lo que ella no envió queda aparte en el teléfono, hasta 30 días, y se manda cuando vuelve a entrar.
+- En iPhone, instalar la app es opcional. Instalada, arranca con su propio almacenamiento vacío: entra con un número de 8 cifras, de un
+  solo uso y 15 minutos.
 
 ## Formato de padrón
 

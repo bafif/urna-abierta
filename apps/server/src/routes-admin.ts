@@ -123,6 +123,33 @@ interface LoadedElector {
   erased: boolean;
   source_key: string | null;
   search: string;
+  table_id: string | null;
+}
+
+interface LoadedTable {
+  id: string;
+  name: string;
+  source_key: string | null;
+}
+
+/**
+ * Which table each one of the file is. First by the key it came with, so that one renamed here is still the same; then
+ * by its name, for the ones made before the key was kept or loaded from another kind of file. Never two for one.
+ */
+function matchTables(election: string, wanted: { key: string; name: string }[], loaded: LoadedTable[]): { key: string; name: string; id: string; isNew: boolean }[] {
+  const taken = new Set<string>();
+  const found = new Map<string, string>();
+  const take = (matches: (table: LoadedTable, one: { key: string; name: string }) => boolean) => {
+    for (const one of wanted) {
+      const table = found.has(one.key) ? undefined : loaded.find((candidate) => !taken.has(candidate.id) && matches(candidate, one));
+      if (!table) continue;
+      taken.add(table.id);
+      found.set(one.key, table.id);
+    }
+  };
+  take((table, { key }) => table.source_key === key || table.id === `${election}:${key}`);
+  take((table, { name }) => table.name === name);
+  return wanted.map((one) => ({ ...one, id: found.get(one.key) ?? randomUUID(), isNew: !found.has(one.key) }));
 }
 
 /**
@@ -608,12 +635,18 @@ export function adminRoutes(app: FastifyInstance, pool: pg.Pool) {
     if (externalAi === 'forbidden') return reply.code(422).send({ error: 'external_ai_forbidden' });
     // The other profiles let it in, saying so before it is loaded.
     if (externalAi) read.problems.push({ where: 'file', problem: externalAi === 'paid-only' ? 'external_ai_paid_only' : 'external_ai' });
-    const existing = await pool.query<LoadedElector>('SELECT id, corrected_at IS NOT NULL AS corrected, erased_at IS NOT NULL AS erased, source_key, search FROM electors WHERE election_id = $1', [election]);
+    const existing = await pool.query<LoadedElector>('SELECT id, corrected_at IS NOT NULL AS corrected, erased_at IS NOT NULL AS erased, source_key, search, table_id FROM electors WHERE election_id = $1', [election]);
     // Whoever asked to be erased is not loaded again, and what someone corrected stays corrected.
     const { electors, erased } = matchRoll(read.padron.electors, existing.rows);
     const known = new Set(existing.rows.filter((row) => !row.erased).map((row) => row.id));
     const corrected = new Set(existing.rows.filter((row) => row.corrected && !row.erased).map((row) => row.id));
     const incoming = new Set(electors.map((e) => e.id));
+    const named = new Map(read.padron.units.map((u) => [u.id, u.name]));
+    const keys = [...new Set(electors.map((e) => e.table).filter((t): t is string => Boolean(t)))];
+    const loaded = await pool.query<LoadedTable>('SELECT id, name, source_key FROM polling_tables WHERE election_id = $1 ORDER BY position', [election]);
+    const tables = matchTables(election, keys.map((key) => ({ key, name: named.get(key) ?? `Mesa ${key}` })), loaded.rows);
+    const idOf = new Map(tables.map((t) => [t.key, t.id]));
+    const tableOf = new Map(existing.rows.map((row) => [row.id, row.table_id]));
     const summary = {
       people: electors.length,
       added: electors.filter((e) => !known.has(e.id)).length,
@@ -622,6 +655,9 @@ export function adminRoutes(app: FastifyInstance, pool: pg.Pool) {
       erased,
       corrected: electors.filter((e) => corrected.has(e.id)).length,
       toReview: electors.filter((e) => e.review?.status === 'pending' && !corrected.has(e.id)).length,
+      newTables: tables.filter((t) => t.isNew).length,
+      // Someone who already had a table and gets another one: their phone's list changes too.
+      moved: electors.filter((e) => e.table && known.has(e.id) && tableOf.get(e.id) && tableOf.get(e.id) !== idOf.get(e.table)).length,
       withoutTable: electors.filter((e) => !e.table).length,
       problems: read.problems,
     };
@@ -630,15 +666,10 @@ export function adminRoutes(app: FastifyInstance, pool: pg.Pool) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      // Tables named in the file are created as they come.
-      const named = new Map<string, string>();
-      const names = [...new Set(electors.map((e) => e.table).filter((t): t is string => Boolean(t)))];
-      const declared = new Map(read.padron.units.map((u) => [u.id, u.name]));
-      for (const [position, key] of names.entries()) {
-        const found = await client.query('SELECT id FROM polling_tables WHERE election_id = $1 AND (id = $2 OR name = $3)', [election, `${election}:${key}`, declared.get(key) ?? `Mesa ${key}`]);
-        const id = found.rows[0]?.id ?? randomUUID();
-        if (!found.rows[0]) await client.query('INSERT INTO polling_tables (id, election_id, name, position) VALUES ($1, $2, $3, $4)', [id, election, declared.get(key) ?? `Mesa ${key}`, position]);
-        named.set(key, id);
+      // Tables named in the file are created as they come, and the ones already here keep their name, place and people.
+      for (const [position, table] of tables.entries()) {
+        if (table.isNew) await client.query('INSERT INTO polling_tables (id, election_id, name, position, source_key) VALUES ($1, $2, $3, $4, $5)', [table.id, election, table.name, position, table.key]);
+        else await client.query('UPDATE polling_tables SET source_key = $2 WHERE id = $1 AND source_key IS DISTINCT FROM $2', [table.id, table.key]);
       }
       for (let i = 0; i < electors.length; i += 500) {
         const part = electors.slice(i, i + 500);
@@ -657,7 +688,7 @@ export function adminRoutes(app: FastifyInstance, pool: pg.Pool) {
           [
             election,
             value((e) => e.id),
-            value((e) => (e.table ? named.get(e.table) : null)),
+            value((e) => (e.table ? idOf.get(e.table) : null)),
             value((e) => e.order ?? null),
             value((e) => e.full_name),
             value(searchOf),

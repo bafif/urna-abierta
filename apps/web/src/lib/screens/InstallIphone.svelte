@@ -16,11 +16,6 @@
   });
 
   const shown = $derived(code.replace(/(\d{4})(\d{4})/, '$1 $2'));
-
-  function stayHere() {
-    sessionStorage.setItem('urna-abierta-sin-instalar', '1');
-    nav.back();
-  }
 </script>
 
 <Pantalla volver titulo={t('iphone.title')} bajada={t('iphone.text')} desliza>
@@ -34,6 +29,6 @@
     <p class="aclara centrado">{t('iphone.valid')}</p>
   {/if}
   {#snippet pie()}
-    <button class="enlace" onclick={stayHere}>{t('iphone.skip')}</button>
+    <button class="enlace" onclick={() => nav.back()}>{t('iphone.skip')}</button>
   {/snippet}
 </Pantalla>

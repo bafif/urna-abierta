@@ -12,6 +12,8 @@
     added: number;
     kept: number;
     missing: number;
+    newTables: number;
+    moved: number;
     erased?: number;
     corrected?: number;
     toReview: number;
@@ -139,10 +141,12 @@
     <div class="tarjeta leido" data-testid="roll-summary">
       <strong>{t('roll.upload.people', { count: summary.people })}</strong>
       {#if summary.kept > 0}<span>{t('roll.upload.changes', { added: summary.added, missing: summary.missing })}</span>{/if}
+      {#if summary.kept > 0 && summary.newTables > 0}<span>{t('roll.upload.newTables', { count: summary.newTables })}</span>{/if}
       {#if summary.toReview > 0}<span>{t('roll.upload.toReview', { count: summary.toReview })}</span>{/if}
       {#if summary.corrected}<span>{t('roll.upload.corrected', { count: summary.corrected })}</span>{/if}
       {#if summary.erased}<span>{t('roll.upload.erased', { count: summary.erased })}</span>{/if}
     </div>
+    {#if summary.moved > 0}<p class="resultado mal" data-testid="roll-moved">{t('roll.upload.moved', { count: summary.moved })}</p>{/if}
     {#if summary.missing > 0}<p class="resultado mal">{t('roll.upload.missing', { count: summary.missing })}</p>{/if}
   {/if}
   {#if problem}<p class="problema" role="alert">{problem}</p>{/if}

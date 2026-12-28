@@ -15,7 +15,8 @@ export interface SyncStore {
 }
 
 /** 'closed': the election closed, and the server no longer gives this table to this person. What was waiting went out anyway. */
-export type SyncResult = 'done' | 'failed' | 'closed';
+/** 'foreign': the table is not this person's and never was: someone else prepared this phone. */
+export type SyncResult = 'done' | 'failed' | 'closed' | 'foreign';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const BASE_DELAY_MS = 5_000;
@@ -40,8 +41,14 @@ function noteClock(store: SyncStore, serverTime: string | undefined, sentAt: num
   if (Number.isFinite(at)) store.serverTime?.(at - (sentAt + Date.now()) / 2);
 }
 
+/** Another refusal, such as a second step that is missing, says nothing about whose table it is. */
+async function isForeign(response: Response): Promise<boolean> {
+  if (response.status !== 403) return false;
+  return ((await response.json().catch(() => ({}))) as { error?: string }).error === 'forbidden';
+}
+
 /** 'gone': the table is no longer there for this person, because the election closed or was deleted. */
-async function push(store: SyncStore, table: string, operations: Operation[], apiBase: string, request: typeof fetch, timeoutMs: number): Promise<PushAnswer | 'gone' | null> {
+async function push(store: SyncStore, table: string, operations: Operation[], apiBase: string, request: typeof fetch, timeoutMs: number): Promise<PushAnswer | 'gone' | 'foreign' | null> {
   const sentAt = Date.now();
   const response = await request(`${apiBase}/sync/push`, {
     method: 'POST',
@@ -50,7 +57,7 @@ async function push(store: SyncStore, table: string, operations: Operation[], ap
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (response.status === 410) return 'gone';
-  if (!response.ok) return null;
+  if (!response.ok) return (await isForeign(response)) ? 'foreign' : null;
   const body = (await response.json()) as PushAnswer;
   noteClock(store, body.server_time, sentAt);
   await store.acknowledge(body.acked);
@@ -71,6 +78,7 @@ export async function syncOnce(
       if (batch.length === 0) break;
       const body = await push(store, table, batch, apiBase, request, REQUEST_TIMEOUT_MS);
       if (body === 'gone') return 'closed';
+      if (body === 'foreign') return 'foreign';
       if (!body || body.acked.length + body.rejected.length === 0) return 'failed';
     }
     for (;;) {
@@ -80,7 +88,7 @@ export async function syncOnce(
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (response.status === 410) return 'closed';
-      if (!response.ok) return 'failed';
+      if (!response.ok) return (await isForeign(response)) ? 'foreign' : 'failed';
       const body = (await response.json()) as { operations: Operation[]; next: number; more: boolean; server_time?: string };
       noteClock(store, body.server_time, sentAt);
       await store.addRemote(body.operations);
@@ -107,7 +115,7 @@ export async function pushNow(
 ): Promise<boolean> {
   try {
     const body = await push(store, table, operations, apiBase, request, timeoutMs);
-    return Boolean(body && body !== 'gone' && operations.every((operation) => body.acked.includes(operation.id)));
+    return Boolean(body && typeof body === 'object' && operations.every((operation) => body.acked.includes(operation.id)));
   } catch {
     return false;
   }

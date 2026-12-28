@@ -75,10 +75,6 @@
   });
 
   async function prepare() {
-    if (pwa.iphone && !pwa.installed && !app.practice && !sessionStorage.getItem('urna-abierta-sin-instalar')) {
-      nav.go('installIphone');
-      return;
-    }
     preparing = true;
     failed = false;
     try {
@@ -148,6 +144,19 @@
         <button class="enlace" onclick={() => pwa.install()}>{t('plan.install.button')}</button>
       </div>
     {/if}
+    {#if pwa.iphone && !pwa.installed && !app.practice && (step === 'prepare' || step === 'waiting')}
+      <div class="aviso-suave" data-testid="install-iphone">
+        <span>{t('plan.installIphone')}</span>
+        <button class="enlace" onclick={() => nav.go('installIphone')}>{t('plan.install.button')}</button>
+      </div>
+    {/if}
+    {#if step !== 'prepare' && app.uncountedDays.length > 0}
+      <div class="aviso-suave" data-testid="uncounted">
+        <span>{t('plan.uncounted', { day: formatDay(app.uncountedDays[0]!) })}</span>
+        <button class="enlace" onclick={() => nav.go('envelopes')}>{t('plan.uncounted.go')}</button>
+      </div>
+    {/if}
+    {#if app.parkedCount > 0}<p class="aclara" data-testid="parked">{t('plan.parked', { count: app.parkedCount })}</p>{/if}
     <SyncLine />
     {#snippet pie()}
       <div class="pila">

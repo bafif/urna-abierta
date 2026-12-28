@@ -25,10 +25,6 @@ export async function enter(page: Page, invitation: string): Promise<void> {
 
 export async function prepare(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Preparar la mesa' }).click();
-  if (onIphone()) {
-    await page.getByRole('button', { name: 'Seguir en Safari igual' }).click();
-    await page.getByRole('button', { name: 'Preparar la mesa' }).click();
-  }
   // Waits for either outcome, so that being slow and being wrongly refused look different.
   await expect(page.getByRole('button', { name: 'Abrir el padrón' }).or(page.getByText('No se pudo preparar'))).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('No se pudo preparar')).toHaveCount(0);
@@ -101,3 +97,10 @@ export function totp(secret: string): string {
 
 /** A small valid image, so that a test can send a photo. */
 export const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+/** The seed starts yesterday, with its envelopes never noted, so the app asks which day these are from. */
+export async function countToday(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Ya cerró la mesa: contar los sobres' }).click();
+  await page.getByRole('radio', { name: 'Hoy' }).click();
+  await page.getByRole('button', { name: 'Seguir' }).click();
+}

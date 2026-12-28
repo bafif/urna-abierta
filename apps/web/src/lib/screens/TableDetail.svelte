@@ -1,21 +1,25 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import { lastEnvelopeCount } from '@urna-abierta/domain';
   import Ic from '../components/Ic.svelte';
   import Pantalla from '../components/Pantalla.svelte';
   import { t, timeAgo } from '../i18n.svelte.ts';
+  import { nav } from '../nav.svelte.ts';
   import { API, session } from '../session.svelte.ts';
 
   interface Detail {
     name: string;
     place: string;
     total: number;
+    /** The last day came and the election is open: the count can be entered. */
+    counting: boolean;
     voted: number;
     fiscal: { name: string; phone: string | null } | null;
     categories: { id: string; name: string; lists: { id: string; name: string }[] }[];
     incidents: { id: string; at: string; kind: string; late?: boolean }[];
     envelopes: { day: string; envelopes: number; marked: number; matches: boolean }[];
     photos: string[];
-    tallies: { category: string; disagree: boolean; chosen: string | null; versions: { id: string; results: Record<string, number>; at: string }[] }[];
+    tallies: { category: string; disagree: boolean; chosen: string | null; versions: { id: string; results: Record<string, number>; at: string; by: string | null }[] }[];
   }
 
   let { table }: { table: string } = $props();
@@ -64,6 +68,9 @@
   }
 
   const categoryOf = (id: string) => detail?.categories.find((item) => item.id === id);
+  // A category without numbers can be entered from here: the poll watcher ran out of battery, or had to leave.
+  const missing = $derived(detail?.counting && session.allows('tally.correct') ? detail.categories.filter((category) => !detail!.tallies.some((tally) => tally.category === category.id)) : []);
+  const envelopes = $derived(lastEnvelopeCount(detail?.envelopes ?? [])?.envelopes ?? null);
   const listName = (category: string, list: string) => categoryOf(category)?.lists.find((item) => item.id === list)?.name ?? list;
   const firstName = $derived(detail?.fiscal?.name.split(' ')[0] ?? '');
 </script>
@@ -95,6 +102,7 @@
           {#each Object.entries(version.results) as [list, votes]}
             <span>{listName(tally.category, list)}: <b>{votes}</b></span>
           {/each}
+          {#if version.by}<span class="aclara" data-testid="tally-by">{t('table.tally.by', { name: version.by })}</span>{/if}
           {#if tally.disagree}
             <button class="enlace" data-testid="choose-tally" onclick={() => decide(tally.category, version.id)}>{t('table.tally.choose')}</button>
           {:else if tally.chosen === version.id}
@@ -103,6 +111,14 @@
         </div>
       {/each}
     {/each}
+    {#if missing.length > 0}
+      <div class="aviso-suave">
+        <span>{t('table.tally.missing')}</span>
+        {#each missing as category (category.id)}
+          <button class="enlace" data-testid="enter-tally" onclick={() => nav.go('tallyFor', { table, name: detail!.name, category, total: detail!.total, envelopes })}>{t('table.tally.enter', { category: category.name })}</button>
+        {/each}
+      </div>
+    {/if}
     {#each photos as photo}
       <p class="etiqueta">{t('table.photo')}</p>
       <a href={photo} target="_blank" rel="noreferrer"><img class="foto-chica" src={photo} alt={t('photo.alt')} data-testid="tally-photo" /></a>

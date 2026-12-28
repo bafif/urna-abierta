@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { foldText } from '@urna-abierta/domain';
+import { foldText, lastEnvelopeCount } from '@urna-abierta/domain';
 import { audit, auditView, authenticated, can, canReachTable, erasedId, FISCAL_READY, getSetting, reach, requires, rollKey, seal, tablesInScope, unseal, type Actor } from './actor.ts';
 import { clock } from './clock.ts';
 import { correctElector } from './routes-admin.ts';
@@ -196,7 +196,7 @@ export function workRoutes(app: FastifyInstance, pool: pg.Pool) {
       const standing = new Map<string, Record<string, number>>();
       for (const { type, payload } of own) if (type === 'tally.submitted') standing.set(payload.category, payload.results);
       for (const category of standing.keys()) if (settled(table, category)) standing.set(category, decisionOf.get(`${table}:${category}`).results);
-      const envelopes = own.filter((row) => row.type === 'envelopes.counted').at(-1)?.payload;
+      const envelopes = lastEnvelopeCount(own.filter((row) => row.type === 'envelopes.counted').map((row) => row.payload));
       const versions = new Map<string, Set<string>>();
       for (const { type, payload } of own) {
         if (type !== 'tally.submitted') continue;
@@ -233,7 +233,9 @@ export function workRoutes(app: FastifyInstance, pool: pg.Pool) {
     const { table } = request.params;
     if (!(await canReachTable(pool, request.actor, table))) return reply.code(403).send({ error: 'forbidden' });
     const info = await pool.query(
-      `SELECT t.id, t.name, t.place, e.categories, (SELECT count(*)::int FROM electors x WHERE x.table_id = t.id) AS total,
+      `SELECT t.id, t.name, t.place, e.categories,
+              e.status NOT IN ('cerrada', 'purgada') AND ($2::timestamptz AT TIME ZONE e.time_zone)::date >= (SELECT max(day) FROM unnest(e.days) AS day) AS counting,
+              (SELECT count(*)::int FROM electors x WHERE x.table_id = t.id) AS total,
               (SELECT json_build_object('name', u.name, 'phone', u.phone) FROM role_assignments a JOIN users u ON u.id = a.user_id WHERE a.table_id = t.id AND a.role = 'fiscal' ORDER BY (a.days IS NULL OR ($2::timestamptz AT TIME ZONE e.time_zone)::date = ANY(a.days)) DESC LIMIT 1) AS fiscal
        FROM polling_tables t JOIN elections e ON e.id = t.election_id WHERE t.id = $1`,
       [table, clock.now()],
@@ -242,8 +244,8 @@ export function workRoutes(app: FastifyInstance, pool: pg.Pool) {
     await auditView(pool, request.actor, 'table.viewed', table);
     // An alert that came after the close shows too, said so, like in the district: otherwise nobody could ever resolve it.
     const operations = await pool.query(
-      `SELECT id, type, payload, device_time, author, quarantined, received_at FROM operations
-       WHERE table_id = $1 AND type IN ('incident.reported', 'envelopes.counted', 'tally.submitted', 'tally.photo') AND (NOT quarantined OR type = 'incident.reported') ORDER BY seq`,
+      `SELECT o.id, o.type, o.payload, o.device_time, u.name AS author, o.quarantined, o.received_at FROM operations o LEFT JOIN users u ON u.id = o.author
+       WHERE o.table_id = $1 AND o.type IN ('incident.reported', 'envelopes.counted', 'tally.submitted', 'tally.photo') AND (NOT o.quarantined OR o.type = 'incident.reported') ORDER BY o.seq`,
       [table],
     );
     const decisions = await pool.query(
@@ -252,10 +254,10 @@ export function workRoutes(app: FastifyInstance, pool: pg.Pool) {
     );
     const states = await pool.query('SELECT operation_id FROM incident_states WHERE operation_id = ANY($1)', [operations.rows.filter((o) => o.type === 'incident.reported').map((o) => o.id)]);
     const resolved = new Set(states.rows.map((row) => row.operation_id));
-    const tallies = new Map<string, { id: string; results: Record<string, number>; at: string }[]>();
+    const tallies = new Map<string, { id: string; results: Record<string, number>; at: string; by: string | null }[]>();
     for (const op of operations.rows.filter((o) => o.type === 'tally.submitted')) {
       const list = tallies.get(op.payload.category) ?? [];
-      list.push({ id: op.id, results: op.payload.results, at: op.device_time });
+      list.push({ id: op.id, results: op.payload.results, at: op.device_time, by: op.author });
       tallies.set(op.payload.category, list);
     }
     // A choice that a later correction contradicts no longer holds: the chief chooses again.
@@ -401,7 +403,7 @@ export function workRoutes(app: FastifyInstance, pool: pg.Pool) {
         const earlier = row.type === 'tally.submitted' ? own.filter((other) => other.type === 'tally.submitted' && other.payload.category === row.payload.category) : [];
         return {
           id: row.id, table: { id: row.table_id, name: row.table_name }, type: row.type, payload: row.payload, at: row.received_at, author: row.author,
-          envelopes: own.filter((other) => other.type === 'envelopes.counted').at(-1)?.payload.envelopes ?? null,
+          envelopes: lastEnvelopeCount(own.filter((other) => other.type === 'envelopes.counted').map((other) => other.payload))?.envelopes ?? null,
           earlier: earlier.length > 0,
           clash: earlier.some((other) => JSON.stringify(other.payload.results) !== JSON.stringify(row.payload.results)),
         };

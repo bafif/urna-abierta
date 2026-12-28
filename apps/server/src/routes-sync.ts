@@ -136,13 +136,18 @@ async function closedFor(pool: pg.Pool, actor: Actor, table: string): Promise<bo
   return ['cerrada', 'purgada'].includes((await statusOf(pool, table)) ?? '');
 }
 
+/** Whether this person was the poll watcher of that table until someone moved or relieved them. */
+const hadTable = async (pool: pg.Pool, actor: Actor, table: string): Promise<boolean> =>
+  ((await pool.query('SELECT 1 FROM former_tables WHERE user_id = $1 AND table_id = $2', [actor.userId, table])).rowCount ?? 0) > 0;
+
 /**
- * A table this person had in an election that got deleted: the phone hears it like a close, asks who it is again and
- * lets go of that table. Anyone else is told only that it is not theirs.
+ * A table this person had, in an election that got deleted or before they were moved: the phone hears it like a close,
+ * asks who it is again and lets go of that table. Anyone else is told only that it is not theirs.
  */
 async function refuse(pool: pg.Pool, actor: Actor, table: string, reply: FastifyReply) {
   const deleted = await pool.query('SELECT 1 FROM deleted_tables WHERE user_id = $1 AND table_id = $2', [actor.userId, table]);
-  return deleted.rowCount ? reply.code(410).send({ error: 'election_deleted' }) : reply.code(403).send({ error: 'forbidden' });
+  if (deleted.rowCount) return reply.code(410).send({ error: 'election_deleted' });
+  return (await hadTable(pool, actor, table)) ? reply.code(410).send({ error: 'table_moved' }) : reply.code(403).send({ error: 'forbidden' });
 }
 
 export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoStore, wake: PushAlert) {
@@ -163,7 +168,8 @@ export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoSto
     const { table, operations } = request.body ?? {};
     if (typeof table !== 'string' || !TABLE_ID.test(table) || !Array.isArray(operations)) return reply.code(400).send({ error: 'invalid_request' });
     if (operations.length > MAX_BATCH) return reply.code(413).send({ error: 'batch_too_large', max: MAX_BATCH });
-    if (!(await canReachTable(pool, request.actor, table))) return refuse(pool, request.actor, table, reply);
+    // What they marked at their earlier table with no signal is still good: those people voted. They can send it, not read it.
+    if (!(await canReachTable(pool, request.actor, table)) && !(await hadTable(pool, request.actor, table))) return refuse(pool, request.actor, table, reply);
     const status = await statusOf(pool, table);
     if (!status) return reply.code(404).send({ error: 'no_such_table' });
     const valid: Operation[] = [];
@@ -175,6 +181,10 @@ export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoSto
       else valid.push(parsed);
     }
     const stored = valid.length > 0 ? await storeBatch(pool, table, valid, request.actor.userId) : (await heardFrom(pool, table), { late: false, alert: false });
+    // A count entered by someone who is not at the table says so in the log.
+    if (!request.actor.assignments.some((a) => a.role === 'fiscal' && a.table_id === table)) {
+      for (const operation of valid) if (operation.type === 'tally.submitted') await audit(pool, request.actor, 'tally.entered', table, { category: operation.payload.category });
+    }
     // Not waited for: the phone that sent it needs its answer now, and an alert repeated because of a bad signal is not new.
     if (stored.alert && !stored.late) void wake(table, request.actor.deviceId);
     // The phone must not say that everything arrived fine when it arrived after the close: someone still has to look at it.
@@ -209,7 +219,7 @@ export function syncRoutes(app: FastifyInstance, pool: pg.Pool, photos: PhotoSto
   app.put<{ Params: { table: string; sha: string }; Body: Buffer }>('/api/tables/:table/photos/:sha', { onRequest: signedIn, bodyLimit: MAX_PHOTO_BYTES }, async (request, reply) => {
     const { table, sha } = request.params;
     if (!TABLE_ID.test(table) || !/^[0-9a-f]{64}$/.test(sha)) return reply.code(400).send({ error: 'invalid_request' });
-    if (!(await canReachTable(pool, request.actor, table))) return reply.code(403).send({ error: 'forbidden' });
+    if (!(await canReachTable(pool, request.actor, table)) && !(await hadTable(pool, request.actor, table))) return reply.code(403).send({ error: 'forbidden' });
     if (!Buffer.isBuffer(request.body)) return reply.code(415).send({ error: 'not_an_image' });
     // The same photo again is fine; one more past the limit is refused, and the phone stops sending it.
     const stored = await pool.query('SELECT count(*)::int AS photos, coalesce(bool_or(sha256 = $2), false) AS known FROM photos WHERE table_id = $1', [table, sha]);

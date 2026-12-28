@@ -64,3 +64,13 @@ export function uuidv7(now: number = Date.now()): string {
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+export type EnvelopeCount = { day: string; envelopes: number; marked: number };
+
+/**
+ * What the ballot box holds, from every count in the order they came: the last word on the latest day counted. A
+ * correction of an earlier day comes later and is about that day: it is not what the tally has to add up to.
+ */
+export function lastEnvelopeCount(counts: readonly EnvelopeCount[]): EnvelopeCount | null {
+  return counts.reduce<EnvelopeCount | null>((last, count) => (last && count.day < last.day ? last : count), null);
+}

@@ -49,6 +49,7 @@
   import TableDetail from '../lib/screens/TableDetail.svelte';
   import Tables from '../lib/screens/Tables.svelte';
   import Tally from '../lib/screens/Tally.svelte';
+  import TallyFor from '../lib/screens/TallyFor.svelte';
   import Team from '../lib/screens/Team.svelte';
   import Voted from '../lib/screens/Voted.svelte';
 
@@ -56,7 +57,7 @@
     home: Home, addPerson: AddPerson, adminHome: AdminHome, correct: Correct, late: Late, electionEdit: ElectionEdit, person: Person, electionHours: ElectionHours, schedule: Schedule, legal: Legal, results: Results, alert: Alert, audit: Audit, backups: Backups, chooseTheme: ChooseTheme, closedAlerts: ClosedAlerts, district: District, districts: Districts,
     election: Election, electionNew: ElectionNew, envelopes: Envelopes, fiscalPlan: FiscalPlan, fiscales: Fiscales, installIphone: InstallIphone, invite: Invite,
     lightCategories: LightCategories, lightHome: LightHome, more: More, numbers: Numbers, party: Party, permissions: Permissions, persons: Persons, photo: Photo, review: Review, roll: Roll,
-    rollUpload: RollUpload, security: Security, settings: Settings, tableDetail: TableDetail, tables: Tables, tally: Tally, team: Team, voted: Voted,
+    rollUpload: RollUpload, security: Security, settings: Settings, tableDetail: TableDetail, tables: Tables, tally: Tally, tallyFor: TallyFor, team: Team, voted: Voted,
   };
 
   onMount(() => {

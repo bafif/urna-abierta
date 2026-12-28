@@ -28,7 +28,7 @@
 </script>
 
 {#if !session.ready}
-  <Pantalla />
+  <Pantalla titulo={t('opening')} />
 {:else if app.storageBroken}
   <Pantalla titulo={t('storage.title')}>
     <p class="aviso-fuerte" role="alert" data-testid="storage-broken">{t('storage.broken')}</p>

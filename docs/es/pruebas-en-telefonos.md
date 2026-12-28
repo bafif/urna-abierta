@@ -43,13 +43,13 @@ reproducen ni la instalación ni la regla de Safari que borra los datos de un si
 
 Por eso el iPhone se prueba con un servidor con HTTPS, donde alcanza con abrir el link. **Esa prueba está pendiente.** Mientras tanto,
 el riesgo es acotado: una elección de tres días, con la mesa preparada el día anterior, no llega a esos 7 días.
-Si aun así pierde datos, lo enviado sigue en el servidor y el fiscal vuelve a preparar la mesa.
+Si aun así Safari borra algo, el teléfono vuelve a entrar solo y baja otra vez la mesa con lo que ya se había enviado.
 
 Los pasos de esa prueba:
 
 | Cuándo | Qué hacer | Qué tiene que pasar |
 |---|---|---|
-| Día 1, con señal | Abrir el link, tocar **Preparar la mesa**, seguir los pasos para agregarla a inicio y abrirla desde el ícono | Entra con el número que mostró. En **Ajustes**, **Instalada** dice «sí» |
+| Día 1, con señal | Abrir el link y tocar **Instalar la app**, seguir los pasos para agregarla a inicio y abrirla desde el ícono | Entra con el número que mostró. En **Ajustes**, **Instalada** dice «sí» |
 | Día 1 | Tocar **Preparar la mesa** | En **Ajustes**, mirar si **Almacenamiento protegido** dice «sí» |
 | Día 1 | Poner modo avión, cerrar la app y abrirla | Abre igual |
 | Día 1 | Tachar 20 personas y reiniciar el teléfono | Siguen tachadas y **Datos intactos** dice «sí» |

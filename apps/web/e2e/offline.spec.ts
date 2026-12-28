@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backOnline, enter, expectLeft, onIphone, pendingOperations, PHOTO, prepared, reopen, seed, typeNumber } from './helpers.ts';
+import { backOnline, countToday, enter, expectLeft, onIphone, openRoll, pendingOperations, PHOTO, prepared, reopen, seed, typeNumber } from './helpers.ts';
 
 test('opens without signal, keeps what was marked and sends it when signal returns', async ({ context, request }) => {
   const demo = await seed(request);
@@ -421,4 +421,106 @@ test('it never says everything was sent while something is still waiting on the 
   expect(wrong).toBe(0);
   await expect(page.getByTestId('sync-status')).toContainText('Todo enviado', { timeout: 30_000 });
   expect(await pendingOperations(page)).toBe(0);
+});
+
+test('a poll watcher moved to another table sends what they had marked, and their phone changes roll by itself', async ({ browser, context, request }) => {
+  const { tables, links } = await seed(request, { size: 40, tables: 2 });
+  const page = await prepared(context, tables[0]!.invitations[0]!);
+  await context.setOffline(true);
+  await page.getByTestId('person').first().click();
+  await expectLeft(page, 39, 40);
+
+  const token = (await (await request.post('/api/auth/redeem', { data: { token: links.coordinacion } })).json()).token as string;
+  const headers = { authorization: `Bearer ${token}` };
+  const { users } = await (await request.get('/api/users', { headers })).json();
+  const moved = users.flatMap((user: { id: string; roles: { id: string; table: string }[] }) => user.roles.map((role) => ({ user: user.id, ...role }))).find((role: { table: string }) => role.table === tables[0]!.table);
+  expect((await request.put(`/api/users/${moved.user}/roles/${moved.id}`, { headers, data: { table: tables[1]!.table } })).ok()).toBe(true);
+
+  // It may be any of the two at that table: the one that was moved is the one whose phone changes.
+  const own = await page.evaluate(() => JSON.parse(localStorage.getItem('urna-abierta-me')!).user.id);
+  if (own !== moved.user) {
+    const mine = users.find((user: { id: string }) => user.id === own).roles[0];
+    expect((await request.put(`/api/users/${own}/roles/${mine.id}`, { headers, data: { table: tables[1]!.table } })).ok()).toBe(true);
+  }
+  await context.setOffline(false);
+  await backOnline(page);
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByTestId('moved')).toBeVisible({ timeout: 20_000 });
+  await openRoll(page);
+  await expectLeft(page, 40, 40);
+  expect(await pendingOperations(page)).toBe(0);
+
+  // The mark reached the table where it was made.
+  const other = await prepared(await browser.newContext(), tables[0]!.invitations[1]!);
+  await expectLeft(other, 39, 40);
+});
+
+test('a phone that passes to someone at another table shows their roll, and keeps what the first one left unsent', async ({ context, browser, request }) => {
+  test.skip(onIphone(), UNROUTABLE);
+  const { tables } = await seed(request, { size: 40, tables: 2 });
+  const page = await prepared(context, tables[0]!.invitations[0]!);
+  await context.setOffline(true);
+  await page.getByTestId('person').first().click();
+  await expectLeft(page, 39, 40);
+  // What the first person marked does not go out: their access ends before the signal is back.
+  await page.route('**/api/sync/push', (route) => route.abort());
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    for (const key of ['urna-abierta-token', 'urna-abierta-me']) localStorage.removeItem(key);
+  });
+  await page.goto(`/#invitacion=${tables[1]!.invitations[0]}`);
+  await page.reload();
+  await page.unroute('**/api/sync/push');
+  await expect(page.getByTestId('parked')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('moved')).toHaveCount(0);
+  await openRoll(page);
+  await expectLeft(page, 40, 40);
+  expect(await pendingOperations(page)).toBe(0);
+  const other = await prepared(await browser.newContext(), tables[0]!.invitations[1]!);
+  await expectLeft(other, 40, 40);
+});
+
+test('with signal that never brings an answer, the app opens at once with what the phone has', async ({ context, request }) => {
+  const { tables } = await seed(request, { size: 40 });
+  const page = await prepared(context, tables[0]!.invitations[0]!);
+  await context.route('**/api/**', () => new Promise(() => undefined));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Abrir el padrón' })).toBeVisible({ timeout: 4_000 });
+});
+
+test('a phone whose browser erased everything opens with its table and its marks again, without another link', async ({ context, request }) => {
+  const { tables } = await seed(request, { size: 40 });
+  const page = await prepared(context, tables[0]!.invitations[0]!);
+  await page.getByTestId('person').first().click();
+  await expectLeft(page, 39, 40);
+  await expect.poll(() => pendingOperations(page), { timeout: 20_000 }).toBe(0);
+  // What Safari does after a week without opening it: everything the page stored goes.
+  await page.goto('/favicon.ico');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    await new Promise((resolve) => (indexedDB.deleteDatabase('urna-abierta').onsuccess = resolve));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await page.getByRole('button', { name: 'Usar este' }).click();
+  await openRoll(page);
+  await expectLeft(page, 39, 40);
+});
+
+test('envelopes noted the next morning go to the day they were counted', async ({ context, request }) => {
+  const { tables } = await seed(request, { size: 40 });
+  const page = await context.newPage();
+  await enter(page, tables[0]!.invitations[0]!);
+  await page.getByRole('button', { name: 'Preparar la mesa' }).click();
+  await expect(page.getByTestId('uncounted')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('uncounted').getByRole('button').click();
+  await expect(page.getByRole('heading')).toHaveText('¿De qué día son estos sobres?');
+  // The day that is missing comes chosen.
+  await expect(page.getByRole('radio').first()).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await typeNumber(page, 0);
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  // Today is still open: only yesterday was missing.
+  await expect(page.getByTestId('uncounted')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Abrir el padrón' })).toBeVisible();
 });

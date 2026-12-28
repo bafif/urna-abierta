@@ -33,7 +33,7 @@ It is done twice, always with the invented roll: never with real data.
 
 - [ ] Two people who have never seen it open their link **with nobody explaining anything**. Do they reach the roll by themselves? Note where they hesitate.
 - [ ] Try it on their own phones, with at least one iPhone and one old Android among them.
-- [ ] On iPhone: add to home screen, and get in with the number.
+- [ ] On iPhone, straight from Safari. Apart from that, if someone wants the icon: add to home screen and get in with the number.
 - [ ] Try changing the theme and the language.
 
 ## Voting

@@ -33,7 +33,7 @@ Se hace dos veces, siempre con el padrón inventado: nunca con datos reales.
 
 - [ ] Dos personas que nunca la vieron abren su link **sin que nadie les explique**. ¿Llegan solas al padrón? Anotá dónde dudan.
 - [ ] Prueben en sus teléfonos, y que entre ellos haya al menos un iPhone y un Android viejo.
-- [ ] En iPhone: agregar a inicio, y entrar con el número.
+- [ ] En iPhone, directo desde Safari. Aparte, si alguien quiere el ícono: agregar a inicio y entrar con el número.
 - [ ] Prueben cambiar el tema y el idioma.
 
 ## Votación

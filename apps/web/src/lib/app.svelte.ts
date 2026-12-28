@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
-import { dayIn, fakeRoll, MarkState, MAX_PHOTO_BYTES, parseOperation, SCHEMA_VERSION, uuidv7, type Operation, type RollEntry } from '@urna-abierta/domain';
+import { dayIn, fakeRoll, lastEnvelopeCount, MarkState, MAX_BATCH, MAX_PHOTO_BYTES, parseOperation, SCHEMA_VERSION, uuidv7, type EnvelopeCount, type Operation, type RollEntry } from '@urna-abierta/domain';
 import { CLOCK_WARNING_MS, offsetAfterJump } from './clock.ts';
-import { PhotoState, QueueState, storeFor, UrnaDatabase } from './db.ts';
+import { PhotoState, QueueState, storeFor, UrnaDatabase, type ParkedWork } from './db.ts';
 import { t } from './i18n.svelte.ts';
 import { rollCanGo } from './roll-release.ts';
 import { API, session, type TableInfo } from './session.svelte.ts';
@@ -22,6 +22,8 @@ const ME_EVERY_MS = 5 * 60_000;
 /** A smaller difference is not worth writing down again. */
 const CLOCK_NOTICE_MS = 60_000;
 const PERIODIC_SYNC_MS = 30_000;
+/** What someone left unsent on a phone that is not theirs does not stay there forever. */
+const PARKED_DAYS = 30;
 const ROOM_CHECK_MS = 10 * 60_000;
 /** Enough to notice a full phone in time: what the app itself writes is far smaller than this. */
 const ROOM_NEEDED_BYTES = 16 * 1024 * 1024;
@@ -139,7 +141,7 @@ class AppState {
   readonly practice = localStorage.getItem(PRACTICE_KEY) !== null;
   private readonly db = new UrnaDatabase(this.practice ? 'urna-abierta-practica' : 'urna-abierta');
   /** The table this phone holds: it may still have things to send after the person moved on. */
-  private tableId = this.practice ? 'practica' : '';
+  private tableId = $state(this.practice ? 'practica' : '');
   private marks = new MarkState();
   /** Everything applied to the marks, to rebuild them if a write fails. */
   private applied: Operation[] = [];
@@ -195,6 +197,8 @@ class AppState {
   correctionSaved = $state(false);
   /** The table this phone was moved to, prepared by itself: the plan says why it changed. */
   movedTo = $state<string | null>(null);
+  /** Things another person left unsent on this phone: they wait for them to get in again. */
+  parkedCount = $state(0);
   private correctionTimer: ReturnType<typeof setTimeout> | undefined;
   /** The roll of the table changed on the server, and the phone already has the new one. */
   rollUpdated = $state(false);
@@ -238,8 +242,24 @@ class AppState {
 
   /** The envelopes counted the last time, which the tally has to add up to. */
   get lastEnvelopes(): number | null {
-    const last = this.ofType('envelopes.counted').at(-1);
-    return last ? (last.payload as { envelopes: number }).envelopes : null;
+    return lastEnvelopeCount(this.ofType('envelopes.counted').map((operation) => operation.payload as EnvelopeCount))?.envelopes ?? null;
+  }
+
+  /** The days this person worked whose envelopes nobody noted yet: they were counted after midnight, or it was forgotten. */
+  get uncountedDays(): string[] {
+    const { table, today } = this;
+    if (!table || this.electors.length === 0) return [];
+    return (table.shift ?? table.days).filter((day) => day < today && !this.countedDays.has(day)).sort();
+  }
+
+  /** How many were crossed out by the end of a day: what its envelopes are compared with when they are noted later. */
+  markedBy(day: string): number {
+    void this.revision;
+    const zone = this.table?.timeZone;
+    const dayOf = (at: string) => (zone ? dayIn(zone, new Date(at)) : localDay(new Date(at)));
+    const marks = new MarkState();
+    for (const operation of this.applied) if (dayOf(operation.device_time) <= day) marks.apply(operation);
+    return this.electors.filter((entry) => marks.hasVoted(entry.id)).length;
   }
 
   /** The last count of one day's envelopes, with how many were crossed out then: a correction compares with that. */
@@ -280,7 +300,8 @@ class AppState {
 
   get step(): Step {
     const table = this.table;
-    if (this.electors.length === 0 || !table || table.days.length === 0) return 'prepare';
+    // The roll of another table is never shown as this one's, not even for the moment it takes to change it.
+    if (this.electors.length === 0 || !table || table.days.length === 0 || table.id !== this.tableId) return 'prepare';
     const today = this.today;
     const own = table.shift ?? table.days;
     const last = own[own.length - 1]!;
@@ -328,6 +349,11 @@ class AppState {
     }
     this.ready = true;
     if (this.storageBroken) return;
+    // The table comes back by itself, marks and all: only what had not been sent is gone.
+    if (session.recovered && !this.practice && this.electors.length === 0 && this.table) {
+      session.recovered = false;
+      await this.prepare().catch(() => undefined);
+    }
     this.schedule(1_000);
     void this.checkRoom();
     setInterval(() => void this.checkRoom(), ROOM_CHECK_MS);
@@ -384,6 +410,7 @@ class AppState {
     await this.touchCanary();
     await this.refreshPersistence();
     await this.refreshPending();
+    if (!this.practice) await this.refreshParked();
     // With signal, the first sync decides, a second from now: the server knows better than the calendar.
     if (!this.practice && !navigator.onLine) await this.letGoIfFinished(false);
   }
@@ -403,10 +430,56 @@ class AppState {
     if (!rollCanGo(roll)) return;
     // Moved to another table: the old roll goes, and the new one is prepared right away.
     const moved = roll.reached && roll.assigned && roll.assigned !== roll.tableId ? me?.table : null;
+    // Whoever got a phone someone else had prepared was not moved anywhere: this is simply their table.
+    const sameOwner = ((await this.db.getMeta<string>('owner')) ?? me?.user.id) === me?.user.id;
     await this.wipe();
     if (moved) {
-      this.movedTo = moved.name;
+      if (sameOwner) this.movedTo = moved.name;
       await this.prepare().catch(() => undefined);
+    }
+  }
+
+  /**
+   * The server does not know this person at the table this phone has: someone else prepared it. Their roll goes, so that
+   * whoever has the phone now works on their own table, and what was left to send is kept for when its owner gets in.
+   */
+  private async park(): Promise<void> {
+    const owner = (await this.db.getMeta<string>('owner')) ?? '';
+    const waiting = await this.db.operations.where('[queue+order]').between([QueueState.Pending, -Infinity], [QueueState.Pending, Infinity]).toArray();
+    const photos = await this.db.photos.where('sent').equals(PhotoState.Waiting).toArray();
+    if (waiting.length + photos.length > 0) {
+      const work: ParkedWork = { owner, table: this.tableId, at: Date.now(), operations: waiting.map((row) => row.operation), photos: photos.map(({ sha256, bytes }) => ({ sha256, bytes })) };
+      await this.db.transaction('rw', this.db.parked, this.db.operations, this.db.photos, async () => {
+        await this.db.parked.add(work);
+        await this.db.operations.bulkDelete(waiting.map((row) => row.id));
+        await this.db.photos.bulkDelete(photos.map((photo) => photo.sha256));
+      });
+    }
+    await this.refreshPending();
+    await this.refreshParked();
+  }
+
+  private async refreshParked(): Promise<void> {
+    const oldest = Date.now() - PARKED_DAYS * 86_400_000;
+    await this.db.parked.filter((work) => work.at < oldest).delete();
+    const left = await this.db.parked.filter((work) => work.owner !== session.me?.user.id).toArray();
+    this.parkedCount = left.reduce((sum, work) => sum + work.operations.length + work.photos.length, 0);
+  }
+
+  /** What this same person left on this phone, for the table they had then. What does not go through stays for the next time. */
+  private async sendParked(): Promise<void> {
+    const own = await this.db.parked.filter((work) => work.owner === session.me?.user.id).toArray();
+    const nothing: SyncStore = { pending: async () => [], acknowledge: async () => undefined, quarantine: async () => undefined, addRemote: async () => undefined, cursor: async () => 0, setCursor: async () => undefined };
+    for (const work of own) {
+      while (work.operations.length > 0) {
+        if (!(await pushNow(nothing, work.table, work.operations.slice(0, MAX_BATCH), API, session.fetch))) return;
+        work.operations = work.operations.slice(MAX_BATCH);
+        await this.db.parked.put(work);
+      }
+      for (const photo of work.photos) {
+        if ((await sendPhoto(`${API}/tables/${work.table}/photos/${photo.sha256}`, photo.bytes, session.fetch)) === 'failed') return;
+      }
+      await this.db.parked.delete(work.id!);
     }
   }
 
@@ -415,7 +488,7 @@ class AppState {
       await this.db.electors.clear();
       await this.db.operations.clear();
       await this.db.photos.clear();
-      await this.db.meta.bulkDelete(['cursor', 'tableId', 'lastDay', 'timeZone']);
+      await this.db.meta.bulkDelete(['cursor', 'tableId', 'lastDay', 'timeZone', 'owner']);
       localStorage.removeItem(LATE_KEY);
       this.arrivedLate = false;
     });
@@ -529,10 +602,13 @@ class AppState {
       if (!response.ok) throw new Error('no server');
       ({ electors, revision } = (await response.json()) as { electors: RollEntry[]; revision: string });
     }
+    // Counts and marks of another table do not mix with this one's.
+    if (this.tableId && this.tableId !== table.id) await this.wipe();
     await this.db.transaction('rw', this.db.electors, this.db.meta, async () => {
       await this.db.electors.clear();
       await this.db.electors.bulkPut(electors);
       await this.db.setMeta('tableId', table.id);
+      await this.db.setMeta('owner', session.me?.user.id ?? '');
       await this.db.setMeta('lastDay', table.days.at(-1));
       await this.db.setMeta('timeZone', table.timeZone);
       await this.db.setMeta('rollRevision', revision);
@@ -775,7 +851,12 @@ class AppState {
   /** One at a time. Whoever asks during a send gets another one after it, which sees what that one missed. */
   async sync(): Promise<void> {
     this.watchClock();
-    if (this.practice || !this.tableId) return;
+    if (this.practice) return;
+    if (!this.tableId) {
+      // Without a table there is nothing to receive, but this person may have left something here before.
+      await this.sendParked().catch(() => undefined);
+      return this.refreshParked().catch(() => undefined);
+    }
     if (this.running) {
       await this.running;
       return this.sync();
@@ -796,7 +877,19 @@ class AppState {
       this.lastMeAt = Date.now();
       result = 'done';
     }
+    if (result === 'foreign') {
+      result = 'failed';
+      if (await session.refreshMe()) {
+        this.lastMeAt = Date.now();
+        if (session.me?.table?.id !== this.tableId) {
+          await this.park();
+          result = 'done';
+        }
+      }
+    }
     if (result === 'done') {
+      await this.sendParked().catch(() => undefined);
+      await this.refreshParked().catch(() => undefined);
       await this.sendPhotos().catch(() => undefined);
       if (Date.now() - this.lastMeAt > ME_EVERY_MS) {
         this.lastMeAt = Date.now();
