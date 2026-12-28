@@ -203,6 +203,21 @@ test('pasting a text: it gives the block, with its keys, and waits for the addre
   await expect(page.getByRole('alert')).toContainText('no parece válida');
 });
 
+test('pasting a text: the fixed address goes in the block, and it is already there to check at the end', async ({ page }) => {
+  await toWhere(page);
+  await page.getByRole('radio', { name: /pegar un texto/ }).click();
+  await button(page, 'Seguir').click();
+  await page.locator('[data-field="textAddress"]').fill('no');
+  await button(page, 'Seguir').click();
+  await expect(page.getByRole('alert')).toHaveText('Esa dirección no parece válida.');
+  await page.locator('[data-field="textAddress"]').fill('203.0.113.24');
+  for (let step = 0; step < 3; step += 1) await button(page, 'Seguir').click();
+  await button(page, 'Instalar').click();
+  await expect(page.getByRole('heading')).toHaveText('Pegá este bloque al crear el servidor', { timeout: 20_000 });
+  expect(await page.getByTestId('paste-block').inputValue()).toContain('https://203.0.113.24');
+  await expect(page.locator('[data-field="pasteAddress"]')).toHaveValue('https://203.0.113.24');
+});
+
 test('on this computer: from the first screen to the first administrator, with their own theme', async ({ page, browser }) => {
   await toWhere(page);
   await page.getByRole('radio', { name: /Probar en esta computadora/ }).click();

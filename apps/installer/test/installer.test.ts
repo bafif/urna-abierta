@@ -1,11 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { awsCloud, signAws } from '../src/clouds/aws.ts';
 import { googleCloud, signGoogleAssertion } from '../src/clouds/google.ts';
 import { oracleCloud, signOracle } from '../src/clouds/oracle.ts';
-import { CloudFailure, createInCloud, uploadTheme, waitForHealth } from '../src/job.ts';
+import { CloudFailure, createInCloud, install, uploadTheme, waitForHealth } from '../src/job.ts';
 import { newSecrets, renderScript, siteFor, withoutComments } from '../src/settings.ts';
 import { installerTexts } from './texts.ts';
 import { ageRecipientOf } from '../../server/src/age.ts';
@@ -534,5 +536,33 @@ describe('the files a release publishes', () => {
     }
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((each) => !allowed.has(each.split(': ')[1]!))).toEqual([]);
+  });
+});
+
+describe('the text to paste', () => {
+  const block = async (address?: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'urna-texto-'));
+    const before = process.env.URNA_CONFIG_DIR;
+    process.env.URNA_CONFIG_DIR = dir;
+    try {
+      return await install({ where: { kind: 'text', address }, theme: 'aula', vision: 'later', language: 'es' }, () => undefined);
+    } finally {
+      if (before === undefined) delete process.env.URNA_CONFIG_DIR;
+      else process.env.URNA_CONFIG_DIR = before;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('carries the fixed address the server is going to have, and without one the machine asks for its own', async () => {
+    const known = await block(' 203.0.113.24 ');
+    expect(known.text).toMatch(/^URNA_SITE=.?https:\/\/203\.0\.113\.24.?$/m);
+    expect(known.address).toBe('https://203.0.113.24');
+    expect((await block('urna.ejemplo.org')).text).toMatch(/^URNA_CERT=.?auto.?$/m);
+    for (const empty of [undefined, '', '  ']) {
+      const asks = await block(empty);
+      expect(asks.text).toMatch(/^URNA_SITE=.?auto.?$/m);
+      expect(asks.address).toBe('');
+    }
+    await expect(block('no es una direccion')).rejects.toThrow('invalid_address');
   });
 });

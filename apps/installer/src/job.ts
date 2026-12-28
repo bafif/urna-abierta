@@ -12,7 +12,8 @@ import { runScript, type SshTarget } from './ssh.ts';
 export type Where =
   | { kind: 'cloud'; provider: 'aws' | 'oracle' | 'google'; credentials: any }
   | { kind: 'ssh'; address: string; target: SshTarget }
-  | { kind: 'text' }
+  /** The fixed address the server is going to have. Without it, the machine asks what its own is when it starts. */
+  | { kind: 'text'; address?: string }
   /** `phones` opens a temporary tunnel, so that phones on any network can reach this computer. */
   | { kind: 'local'; phones?: boolean };
 
@@ -136,8 +137,9 @@ export async function install(request: InstallRequest, log: (line: string) => vo
     ...(bucket ? { bucket: { endpoint: bucket.endpoint, name: bucket.name, folder: bucket.prefix } } : {}),
   });
   if (where.kind === 'text') {
-    const text = renderScript({ secrets, site: 'auto', cert: 'ip', theme, bucket, language });
-    return { address: '', recoveryKey: secrets.recoveryKey, setupCode: secrets.setupCode, setupLink: '', text, access: access('') };
+    const place = where.address?.trim() ? siteFor(where.address) : { site: 'auto', cert: 'ip' as const, url: '' };
+    const text = renderScript({ secrets, site: place.site, cert: place.cert, theme, bucket, language });
+    return { address: place.url, recoveryKey: secrets.recoveryKey, setupCode: secrets.setupCode, setupLink: '', text, access: access(place.url) };
   }
 
   let url: string;

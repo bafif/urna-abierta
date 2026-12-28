@@ -17,7 +17,6 @@ What already works and how it was tested is in [What was tested](docs/en/testing
 
 - [ ] Each party's tasks, set up when creating it: what each one can do, which one is turned off and which special permission a
       person gets, always with the party's responsibility in plain sight.
-- [ ] Asking for the fixed address before writing the text to paste, so that the server starts with it on any cloud.
 - [ ] Applying for SignPath's free signature for the Windows installer.
 
 ## With real people and devices

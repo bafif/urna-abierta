@@ -156,7 +156,10 @@
         <div class="doble">${field('sshPassword', t('ssh.password'), { type: 'password' })}${field('sshPort', t('ssh.port'), { value: '22' })}</div><p class="aclara">${t('ssh.password.text')}</p></div>`,
       next: [state.busy ? 'ssh.checking' : 'next', 'sshNext'], back: 'where',
     }),
-    text: () => ({ eyebrow: t('step1'), title: t('text.title'), text: t('text.text'), body: '', next: ['next', 'copies'], back: 'where' }),
+    text: () => ({ eyebrow: t('step1'), title: t('text.title'), text: t('text.text'),
+      body: `<div class="tarjeta">${field('textAddress', t('text.address'))}<p class="aclara">${t('text.address.text')}</p></div>`,
+      next: ['next', 'textNext'], back: 'where',
+    }),
     local: () => ({
       eyebrow: t('step1'), title: t('local.title'), text: t('local.text'),
       body: state.engine ? `<p class="resultado bien">${icon('tilde')}${t('local.ok', { engine: escape(state.engine) })}</p>
@@ -307,7 +310,7 @@
     const where = {
       cloud: () => ({ kind: 'cloud', provider: state.provider, credentials: cloudCredentials() }),
       ssh: () => ({ kind: 'ssh', address: state.form.address, target: sshTarget() }),
-      text: () => ({ kind: 'text' }),
+      text: () => ({ kind: 'text', address: state.form.textAddress ?? '' }),
       local: () => ({ kind: 'local', phones: state.phones === 'phones' }),
     }[state.where]();
     return { where, theme: state.theme, vision: state.vision, language: state.language, ...(state.where !== 'local' && state.copies === 'bucket' ? { bucket: typedBucket() } : {}), ...(state.custom ? { customTheme: state.custom } : {}) };
@@ -329,7 +332,7 @@
       state.result = state.job.result;
       state.screen = state.result.text ? 'paste' : 'done';
       // Credentials are not kept once the server exists.
-      state.form = {};
+      state.form = { pasteAddress: state.result.address };
     }
     render();
   }
@@ -363,6 +366,13 @@
         return;
       }
       state.problem = { key: `ssh.${result}` };
+      render();
+    },
+    textNext: async () => {
+      if (!(state.form.textAddress ?? '').trim()) return go('copies');
+      const { result } = await post('check-address', { address: state.form.textAddress });
+      if (result === 'ok') return go('copies');
+      state.problem = { key: 'paste.bad_address' };
       render();
     },
     copiesNext: async () => {

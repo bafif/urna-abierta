@@ -17,7 +17,6 @@ Lo que ya anda y cómo se probó está en [Qué se probó](docs/es/pruebas.md).
 
 - [ ] Las tareas de cada partido, armadas al crearlo: qué puede hacer cada una, cuál se apaga y qué permiso especial se le
       da a una persona, siempre con la responsabilidad del partido a la vista.
-- [ ] Pedir la dirección fija antes de armar el texto para pegar, así el servidor arranca con ella en cualquier nube.
 - [ ] Pedir la firma gratuita de SignPath para el instalador de Windows.
 
 ## Con personas y equipos de verdad

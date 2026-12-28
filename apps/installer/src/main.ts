@@ -111,6 +111,14 @@ async function api(path: string, request: IncomingMessage, response: ServerRespo
       return send(response, 200, { result: message === 'host_changed' ? 'host_changed' : 'cannot_connect', detail: message });
     }
   }
+  if (path === 'check-address') {
+    try {
+      siteFor(body.address);
+      return send(response, 200, { result: 'ok' });
+    } catch {
+      return send(response, 200, { result: 'bad_address' });
+    }
+  }
   if (path === 'check-bucket') {
     let bucket;
     try {

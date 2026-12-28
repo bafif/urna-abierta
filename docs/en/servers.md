@@ -69,19 +69,21 @@ When you are done, delete that key.
 
 ## Without giving the installer any key
 
-Choose **I prefer to paste a text**. At the end, the installer gives you a block. Create the server yourself, on any provider:
+First reserve a fixed address in your cloud: reserved IP on Oracle, Elastic IP on AWS, static IP on Google. Choose **I prefer to
+paste a text** and type it: the server starts knowing which one is its own, even if you give it to the machine after creating it. At
+the end, the installer gives you a block. Create the server yourself, on any provider:
 
 - **System:** Alpine Linux 3.24. If your provider does not offer it, Debian 13.
 - **Size:** 1 GB of memory and 20 GB of disk are enough.
-- **Fixed address:** reserved IP on Oracle, Elastic IP on AWS, static IP on Google. Choose it when creating the machine, so
-  that it starts with it.
+- **Fixed address:** the one you reserved. Oracle and Google let you choose it when creating the machine; on AWS it is associated
+  as soon as the machine is created.
 - **Open ports:** 80 and 443 on TCP, and 443 on UDP. Port 22 only if you are going to get in to maintain it.
 - **Block:** paste it in the startup field. It is called *user data*, *cloud-init* or *startup script*, depending on the provider.
 
-The server installs itself in a few minutes, and asks a public service what its address is. Go back to the installer and type it.
+The server installs itself in a few minutes. Go back to the installer and tap **Check**.
 
-If you gave it the fixed address afterwards, as AWS asks with the Elastic IP, get into the server and tell it, with yours instead of this
-one:
+If you left the address empty, the server uses the one it had when it started. To change it later, get into the server and tell it,
+with yours instead of this one:
 
 ```sh
 sudo urna direccion 203.0.113.24
